@@ -1,0 +1,15 @@
+{
+  "name": "Taquería La Lupita",
+  "cuisine": "Tacos and Mexican street food",
+  "menu": ["al pastor tacos", "brisket barbacoa tacos", "elote", "horchata"],
+  "price_range": "$3-$12",
+  "home_base": "East Austin",
+  "usual_spots": [
+    "Brewery lot on Burnet Rd",
+    "East 6th St food truck park",
+    "Rainey St on Friday and Saturday nights"
+  ],
+  "max_drive_miles": 15,
+  "preferred_language": "auto",
+  "notes": "Two-person crew. Sells out of al pastor on busy days. Closes early when the heat index passes 105."
+}

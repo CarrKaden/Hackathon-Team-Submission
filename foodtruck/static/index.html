@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Truck Scout</title>
+<style>
+  :root {
+    --bg: #f3efe7; --phone: #ffffff; --ink: #1d1b18; --muted: #6f6a62;
+    --me: #e8572a; --me-ink: #ffffff; --bot: #efece6; --line: #e2ddd3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141311; --phone: #1e1c1a; --ink: #f1ede6; --muted: #a39d93;
+            --bot: #2b2926; --line: #34312d; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .phone { width: 100%; max-width: 420px; height: min(860px, calc(100vh - 32px));
+           background: var(--phone); border-radius: 28px; display: flex; flex-direction: column;
+           box-shadow: 0 20px 60px rgba(0,0,0,.18); overflow: hidden; border: 1px solid var(--line); }
+  header { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
+  header h1 { margin: 0; font-size: 17px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 85%; padding: 9px 13px; border-radius: 18px; white-space: pre-wrap; word-wrap: break-word; }
+  .me { align-self: flex-end; background: var(--me); color: var(--me-ink); border-bottom-right-radius: 6px; }
+  .bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 6px; }
+  .bot a { color: var(--me); }
+  .meta { align-self: flex-start; font-size: 12px; color: var(--muted); margin-top: -4px; padding-left: 6px; }
+  .typing { color: var(--muted); font-style: italic; }
+  .chips { display: flex; gap: 8px; padding: 0 16px 10px; flex-wrap: wrap; }
+  .chips button { border: 1px solid var(--line); background: transparent; color: var(--ink);
+                  border-radius: 999px; padding: 6px 11px; font-size: 13px; cursor: pointer; }
+  form { display: flex; gap: 8px; padding: 12px 14px 16px; border-top: 1px solid var(--line); }
+  input { flex: 1; border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px;
+          font: inherit; background: var(--phone); color: var(--ink); }
+  form button { border: 0; border-radius: 999px; background: var(--me); color: #fff;
+                padding: 0 16px; font-weight: 600; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+</style>
+</head>
+<body>
+<div class="phone">
+  <header>
+    <h1 id="truck">Truck Scout</h1>
+    <p>Your food truck's business partner · live Austin data</p>
+  </header>
+  <div id="log"></div>
+  <div class="chips" id="chips">
+    <button>Where should I park this weekend?</button>
+    <button>¿Dónde me estaciono el sábado?</button>
+    <button>Any road closures I should know about?</button>
+  </div>
+  <form id="form">
+    <input id="input" placeholder="Text your assistant…" autocomplete="off">
+    <button id="send">Send</button>
+  </form>
+</div>
+<script>
+const log = document.getElementById('log');
+const input = document.getElementById('input');
+const send = document.getElementById('send');
+const history = [];
+
+fetch('/api/profile').then(r => r.json()).then(p => {
+  document.getElementById('truck').textContent = p.name + ' · Truck Scout';
+}).catch(() => {});
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function render(text) {
+  // escape, then light markdown: links, bold
+  let html = escapeHtml(text);
+  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+  html = html.replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">link</a>');
+  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+  return html;
+}
+function add(cls, text, isHtml) {
+  const el = document.createElement('div');
+  el.className = cls;
+  if (isHtml) el.innerHTML = text; else el.textContent = text;
+  log.appendChild(el);
+  log.scrollTop = log.scrollHeight;
+  return el;
+}
+
+async function ask(text) {
+  if (!text.trim()) return;
+  document.getElementById('chips').style.display = 'none';
+  add('msg me', text);
+  history.push({ role: 'user', content: text });
+  input.value = ''; send.disabled = true;
+  const typing = add('msg bot typing', 'Checking live Austin data…');
+  try {
+    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+                                           body: JSON.stringify({ history }) });
+    const data = await res.json();
+    typing.remove();
+    if (data.error) { add('msg bot', 'Error: ' + data.error); history.pop(); return; }
+    add('msg bot', render(data.reply), true);
+    if (data.tools && data.tools.length) add('meta', 'Used: ' + [...new Set(data.tools)].join(', '));
+    history.push({ role: 'assistant', content: data.reply });
+  } catch (e) {
+    typing.remove(); add('msg bot', 'Could not reach the server.'); history.pop();
+  } finally { send.disabled = false; input.focus(); }
+}
+
+document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
+document.querySelectorAll('#chips button').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
+add('msg bot', "Hey! I'm your truck's assistant. Ask me where to park, what's happening this weekend, or about closures. English o español.");
+</script>
+</body>
+</html>
