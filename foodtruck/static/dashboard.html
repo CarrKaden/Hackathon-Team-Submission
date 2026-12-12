@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#e8572a">
 <title>Truck Scout Dashboard</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
 <style>
   :root {
     --bg: #f3efe7; --card: #ffffff; --ink: #1d1b18; --muted: #6f6a62; --line: #e2ddd3;
@@ -52,6 +54,17 @@
   form button { border: 0; border-radius: 10px; background: var(--accent); color: #fff; padding: 10px; font: inherit; font-weight: 600; cursor: pointer; }
   .status { color: var(--muted); padding: 40px 16px; text-align: center; grid-column: 1 / -1; }
   footer { color: var(--muted); font-size: 12px; text-align: center; padding-bottom: 24px; }
+  #map { height: 420px; border-radius: 12px; border: 1px solid var(--line); z-index: 0; }
+  @media (max-width: 500px) { #map { height: 320px; } }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+  .chips button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
+                  padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
+  .chips button.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 8px; }
+  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+  li.clickable { cursor: pointer; }
+  li.clickable:hover .title { color: var(--accent); }
+  .leaflet-popup-content { font: 14px/1.4 system-ui, sans-serif; }
 </style>
 </head>
 <body>
@@ -93,10 +106,17 @@ function render(d) {
       <h2>Heads-up</h2>
       <ul>${d.alerts.map(a => `<li><div class="grow">${esc(a.text)}</div>${src(a.source)}</li>`).join('') || '<li>No alerts.</li>'}</ul>
     </section>
-    <section class="card wide">
-      <h2>Expected customer traffic · where and when</h2>
-      <ul>${traffic.map(t => `<li>${pill(t.level)}<div class="grow"><div class="title">${esc(t.place)} · ${esc(t.day)}, ${esc(t.time_window)}</div>
-        <div class="why">${esc(t.why)}</div></div>${src(t.source)}</li>`).join('')}</ul>
+    <section class="card wide" style="order:-1">
+      <h2>Foot traffic map · where and when customers will be</h2>
+      <div class="chips" id="days"></div>
+      <div id="map"></div>
+      <div class="legend">
+        <span><span class="dot" style="background:#c2410c"></span>High</span>
+        <span><span class="dot" style="background:#ca8a04"></span>Medium</span>
+        <span><span class="dot" style="background:#4d6b57"></span>Low</span>
+        <span>Bigger circle = bigger crowd · tap a circle for when and why</span>
+      </div>
+      <ul id="trafficlist" style="margin-top:12px"></ul>
       <p class="why" style="margin:10px 0 0">Estimates from live events, weather, day of week and your own history. You make the call.</p>
     </section>
     <section class="card">
@@ -119,6 +139,7 @@ function render(d) {
       </form>
       ${hist ? `<h2 style="margin-top:16px">Your log</h2><ul>${hist}</ul>` : ''}
     </section>`;
+  drawMap(traffic);
   document.getElementById('foot').textContent = d.cached ? 'Saved overview (refreshes every 30 min or when you log a day)'
     : `Built live in ${d.stats.seconds}s · ${d.stats.tavily_credits} Tavily credits`;
   document.getElementById('log').addEventListener('submit', async e => {
@@ -129,6 +150,59 @@ function render(d) {
       body: JSON.stringify(Object.fromEntries(f)) });
     load();
   });
+}
+
+const COLORS = { high: '#c2410c', medium: '#ca8a04', low: '#4d6b57' };
+const RADIUS = { high: 18, medium: 13, low: 9 };
+let map, layer, markers = [];
+
+function drawMap(traffic) {
+  const listEl = document.getElementById('trafficlist');
+  const days = ['All', ...new Set(traffic.map(t => t.day))];
+  let current = 'All';
+
+  if (map) { map.remove(); }
+  if (!window.L) {
+    document.getElementById('map').outerHTML = '<p class="why">Map needs an internet connection to load.</p>';
+  } else {
+    map = L.map('map', { scrollWheelZoom: false }).setView([30.2672, -97.7431], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+    layer = L.layerGroup().addTo(map);
+  }
+
+  function show() {
+    const rows = traffic.filter(t => current === 'All' || t.day === current);
+    markers = [];
+    if (layer) {
+      layer.clearLayers();
+      const pts = [];
+      rows.forEach(t => {
+        if (t.lat == null || t.lng == null) { markers.push(null); return; }
+        const m = L.circleMarker([t.lat, t.lng], {
+          radius: RADIUS[t.level], color: COLORS[t.level], fillColor: COLORS[t.level], fillOpacity: .45, weight: 2
+        }).bindPopup(`<strong>${esc(t.place)}</strong><br>${esc(t.day)}, ${esc(t.time_window)}<br>
+          <span class="pill ${esc(t.level)}">${esc(t.level)}</span> ${esc(t.why)}<br>
+          ${t.located === 'approximate' ? '<em>Approximate location</em><br>' : ''}${src(t.source)}`);
+        m.addTo(layer); markers.push(m); pts.push([t.lat, t.lng]);
+      });
+      if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+    }
+    listEl.innerHTML = rows.map((t, i) => `<li class="clickable" data-i="${i}">${pill(t.level)}<div class="grow">
+      <div class="title">${esc(t.place)} · ${esc(t.day)}, ${esc(t.time_window)}</div>
+      <div class="why">${esc(t.why)}${t.lat == null ? ' · not on map' : ''}</div></div>${src(t.source)}</li>`).join('');
+    listEl.querySelectorAll('li').forEach(li => li.addEventListener('click', e => {
+      if (e.target.closest('a')) return;
+      const m = markers[+li.dataset.i];
+      if (m) { map.setView(m.getLatLng(), 15); m.openPopup(); document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }));
+    document.querySelectorAll('#days button').forEach(b => b.classList.toggle('on', b.textContent === current));
+  }
+
+  document.getElementById('days').innerHTML = days.map(d => `<button>${esc(d)}</button>`).join('');
+  document.querySelectorAll('#days button').forEach(b => b.addEventListener('click', () => { current = b.textContent; show(); }));
+  show();
 }
 
 async function load(refresh) {
