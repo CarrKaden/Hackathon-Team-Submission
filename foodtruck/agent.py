@@ -17,6 +17,7 @@ from anthropic import Anthropic
 from dotenv import find_dotenv, load_dotenv
 from tavily import TavilyClient
 
+from foodtruck.features import memory
 from foodtruck.tools import STATS, all_tools, run_tool
 
 load_dotenv(find_dotenv())
@@ -39,6 +40,10 @@ def system_prompt(profile: dict) -> str:
 
 Truck profile:
 {json.dumps(profile, indent=2, ensure_ascii=False)}
+
+What this truck has reported before (learn from it: favor spots and days that went well, warn about ones that went badly, and say when a suggestion is based on their own history):
+{memory.as_prompt()}
+- When the owner tells you how a day or spot went, save it with remember_outcome, then reply.
 
 How to work:
 - Use live data. For where-to-park questions call scout_parking_spots once; its results are usually enough, so answer from them. For city rules, permits, or anything recent, use tavily_search (prefer austintexas.gov for city rules). Use tavily_extract only when a snippet is missing a detail the owner needs.

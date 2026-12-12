@@ -12,7 +12,9 @@ import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+from foodtruck import dashboard
 from foodtruck.agent import chat, load_profile
+from foodtruck.features import memory
 
 STATIC = Path(__file__).with_name("static")
 PORT = int(os.getenv("PORT", "8000"))
@@ -35,12 +37,31 @@ class Handler(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         if self.path in ("/", "/index.html"):
             self._send(200, (STATIC / "index.html").read_bytes(), "text/html; charset=utf-8")
+        elif self.path == "/dashboard":
+            self._send(200, (STATIC / "dashboard.html").read_bytes(), "text/html; charset=utf-8")
         elif self.path == "/api/profile":
             self._json(200, load_profile())
+        elif self.path.startswith("/api/dashboard"):
+            try:
+                self._json(200, dashboard.build(force="refresh=1" in self.path))
+            except Exception as exc:
+                traceback.print_exc()
+                self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
         else:
             self._send(404, b"Not found", "text/plain")
 
     def do_POST(self) -> None:
+        if self.path == "/api/log":
+            try:
+                length = int(self.headers.get("Content-Length", 0))
+                p = json.loads(self.rfile.read(length) or b"{}")
+                if not (p.get("note") or "").strip():
+                    self._json(400, {"error": "note is required"})
+                    return
+                self._json(200, {"saved": memory.add(p["note"], p.get("rating", "info"), p.get("spot", ""))})
+            except Exception as exc:
+                self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
+            return
         if self.path != "/api/chat":
             self._send(404, b"Not found", "text/plain")
             return

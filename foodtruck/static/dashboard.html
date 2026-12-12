@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8572a">
+<title>Truck Scout Dashboard</title>
+<style>
+  :root {
+    --bg: #f3efe7; --card: #ffffff; --ink: #1d1b18; --muted: #6f6a62; --line: #e2ddd3;
+    --accent: #e8572a; --high: #c2410c; --high-bg: #fde3d6; --med: #a16207; --med-bg: #fbefc9;
+    --low: #4d6b57; --low-bg: #e2eee5;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141311; --card: #1e1c1a; --ink: #f1ede6; --muted: #a39d93; --line: #34312d;
+            --high: #ffb08a; --high-bg: #4a2414; --med: #f3cf6b; --med-bg: #3f3312; --low: #9fd0ae; --low-bg: #1f3427; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+           padding: calc(14px + env(safe-area-inset-top)) 16px 14px; max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 20px; }
+  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
+  nav { display: flex; gap: 8px; }
+  nav a, nav button { border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none;
+                      border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; cursor: pointer; }
+  nav a.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { max-width: 1100px; margin: 0 auto; padding: 0 16px 32px; display: grid; gap: 14px;
+         grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-width: 0; }
+  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+  .wide { grid-column: 1 / -1; }
+  .pick { font-size: 22px; font-weight: 700; margin: 0; }
+  .sub { color: var(--muted); margin: 4px 0 0; }
+  ul { list-style: none; margin: 0; padding: 0; }
+  li { padding: 9px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; }
+  li:first-child { border-top: 0; padding-top: 0; }
+  .grow { flex: 1; min-width: 0; }
+  .title { font-weight: 600; }
+  .why { color: var(--muted); font-size: 13px; }
+  .pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; text-transform: uppercase; }
+  .high { color: var(--high); background: var(--high-bg); }
+  .medium { color: var(--med); background: var(--med-bg); }
+  .low { color: var(--low); background: var(--low-bg); }
+  a.src { color: var(--accent); font-size: 13px; white-space: nowrap; }
+  form { display: grid; gap: 8px; margin-top: 12px; }
+  form .row { display: flex; gap: 8px; }
+  input, select { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 16px;
+                  background: var(--card); color: var(--ink); min-width: 0; }
+  input.note { width: 100%; }
+  form button { border: 0; border-radius: 10px; background: var(--accent); color: #fff; padding: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+  .status { color: var(--muted); padding: 40px 16px; text-align: center; grid-column: 1 / -1; }
+  footer { color: var(--muted); font-size: 12px; text-align: center; padding-bottom: 24px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1 id="truck">Truck Scout</h1>
+    <p id="headline">Overview · live Austin data</p>
+  </div>
+  <nav>
+    <button id="refresh">Refresh</button>
+    <a class="primary" href="/">Chat</a>
+  </nav>
+</header>
+<main id="main"><div class="status">Pulling live Austin data… (about 15 seconds)</div></main>
+<footer id="foot"></footer>
+<script>
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const src = u => /^https?:\/\//.test(u || '') ? `<a class="src" href="${esc(u)}" target="_blank" rel="noopener">source</a>`
+                                              : (u ? `<span class="why">${esc(u)}</span>` : '');
+const pill = l => `<span class="pill ${esc(l)}">${esc(l)}</span>`;
+const order = { high: 0, medium: 1, low: 2 };
+
+fetch('/api/profile').then(r => r.json()).then(p => { document.getElementById('truck').textContent = p.name + ' · Dashboard'; }).catch(() => {});
+
+function render(d) {
+  document.getElementById('headline').textContent = d.headline;
+  const traffic = [...d.traffic].sort((a, b) => order[a.level] - order[b.level]);
+  const comps = [...d.competitors].sort((a, b) => order[a.overlap] - order[b.overlap]);
+  const hist = (d.history || []).map(h => `<li><span class="pill ${h.rating === 'great' || h.rating === 'good' ? 'low' : h.rating === 'info' ? 'medium' : 'high'}">${esc(h.rating)}</span>
+      <div class="grow"><div class="title">${esc(h.spot || 'General')}</div><div class="why">${esc(h.date)} · ${esc(h.note)}</div></div></li>`).join('');
+  document.getElementById('main').innerHTML = `
+    <section class="card">
+      <h2>Best move</h2>
+      <p class="pick">${esc(d.top_pick.spot)}</p>
+      <p class="sub">${esc(d.top_pick.when)}</p>
+      <p>${esc(d.top_pick.why)} ${src(d.top_pick.source)}</p>
+    </section>
+    <section class="card">
+      <h2>Heads-up</h2>
+      <ul>${d.alerts.map(a => `<li><div class="grow">${esc(a.text)}</div>${src(a.source)}</li>`).join('') || '<li>No alerts.</li>'}</ul>
+    </section>
+    <section class="card wide">
+      <h2>Expected customer traffic · where and when</h2>
+      <ul>${traffic.map(t => `<li>${pill(t.level)}<div class="grow"><div class="title">${esc(t.place)} · ${esc(t.day)}, ${esc(t.time_window)}</div>
+        <div class="why">${esc(t.why)}</div></div>${src(t.source)}</li>`).join('')}</ul>
+      <p class="why" style="margin:10px 0 0">Estimates from live events, weather, day of week and your own history. You make the call.</p>
+    </section>
+    <section class="card">
+      <h2>Competitors nearby</h2>
+      <ul>${comps.map(c => `<li><div class="grow"><div class="title">${esc(c.name)}</div>
+        <div class="why">${esc(c.cuisine)} · ${esc(c.where)}</div></div>${pill(c.overlap)}${src(c.source)}</li>`).join('') || '<li>None found.</li>'}</ul>
+      <p class="why" style="margin:10px 0 0">Badge = how much their menu overlaps with yours.</p>
+    </section>
+    <section class="card">
+      <h2>What I've learned about your truck</h2>
+      <ul>${d.learned.map(l => `<li><div class="grow">${esc(l)}</div></li>`).join('')}</ul>
+      <form id="log">
+        <div class="row">
+          <input name="spot" placeholder="Spot (e.g. Rainey St)">
+          <select name="rating"><option value="great">Great</option><option value="good">Good</option>
+            <option value="slow">Slow</option><option value="bad">Bad</option><option value="info">Note</option></select>
+        </div>
+        <input class="note" name="note" placeholder="How did it go? e.g. sold out of al pastor by 1:30, ~$1,400" required>
+        <button>Log today</button>
+      </form>
+      ${hist ? `<h2 style="margin-top:16px">Your log</h2><ul>${hist}</ul>` : ''}
+    </section>`;
+  document.getElementById('foot').textContent = d.cached ? 'Saved overview (refreshes every 30 min or when you log a day)'
+    : `Built live in ${d.stats.seconds}s · ${d.stats.tavily_credits} Tavily credits`;
+  document.getElementById('log').addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Saving and re-learning…';
+    await fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(Object.fromEntries(f)) });
+    load();
+  });
+}
+
+async function load(refresh) {
+  document.getElementById('main').innerHTML = '<div class="status">Pulling live Austin data… (about 15 seconds)</div>';
+  try {
+    const d = await (await fetch('/api/dashboard' + (refresh ? '?refresh=1' : ''))).json();
+    if (d.error) throw new Error(d.error);
+    render(d);
+  } catch (e) {
+    document.getElementById('main').innerHTML = `<div class="status">Couldn't load: ${esc(e.message)}</div>`;
+  }
+}
+document.getElementById('refresh').addEventListener('click', () => load(true));
+load();
+</script>
+</body>
+</html>
