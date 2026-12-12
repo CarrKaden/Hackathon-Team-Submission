@@ -10,6 +10,10 @@
     "Rainey St on Friday and Saturday nights"
   ],
   "max_drive_miles": 15,
+  "usual_night_sales": 900,
+  "usual_night_spot": "Brewery lot on Burnet Rd",
+  "avg_ticket": 12,
+  "max_orders_per_hour": 45,
   "preferred_language": "auto",
   "notes": "Two-person crew. Sells out of al pastor on busy days. Closes early when the heat index passes 105."
 }

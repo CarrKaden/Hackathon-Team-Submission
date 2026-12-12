@@ -1,4 +1,4 @@
-# Truck Scout: an AI business partner for Austin food trucks
+# Calle Sonar (Truck Scout): an AI business partner for Austin food trucks
 
 Food truck owners run their business from a phone in a hot truck. Truck Scout is an assistant they text in English or Spanish. It answers with **live Austin data from Tavily**, reasoned over by Claude, with a source link for every fact.
 

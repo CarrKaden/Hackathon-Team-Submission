@@ -3,219 +3,450 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e8572a">
-<title>Truck Scout Dashboard</title>
+<meta name="theme-color" content="#0f141b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Calle Sonar">
+<title>Calle Sonar</title>
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet.heat/0.2.0/leaflet-heat.js"></script>
 <style>
   :root {
-    --bg: #f3efe7; --card: #ffffff; --ink: #1d1b18; --muted: #6f6a62; --line: #e2ddd3;
-    --accent: #e8572a; --high: #c2410c; --high-bg: #fde3d6; --med: #a16207; --med-bg: #fbefc9;
-    --low: #4d6b57; --low-bg: #e2eee5;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg: #141311; --card: #1e1c1a; --ink: #f1ede6; --muted: #a39d93; --line: #34312d;
-            --high: #ffb08a; --high-bg: #4a2414; --med: #f3cf6b; --med-bg: #3f3312; --low: #9fd0ae; --low-bg: #1f3427; }
+    --bg: #0d1218; --panel: #141b24; --panel-2: #18212c; --line: #243040; --ink: #e8edf3; --muted: #8b98a8; --faint: #5f6c7c;
+    --accent: #ff7a2f; --accent-soft: rgba(255,122,47,.14); --good: #3ddc84; --good-soft: rgba(61,220,132,.12);
+    --warn: #f5b942; --bad: #ff5a4f; --teal: #2ec4b6; --base: #6b8cff;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--ink);
-         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
-  header { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
-           padding: calc(14px + env(safe-area-inset-top)) 16px 14px; max-width: 1100px; margin: 0 auto; }
-  header h1 { margin: 0; font-size: 20px; }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-  nav { display: flex; gap: 8px; }
-  nav a, nav button { border: 1px solid var(--line); background: var(--card); color: var(--ink); text-decoration: none;
-                      border-radius: 999px; padding: 7px 13px; font: inherit; font-size: 14px; cursor: pointer; }
-  nav a.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
-  main { max-width: 1100px; margin: 0 auto; padding: 0 16px 32px; display: grid; gap: 14px;
-         grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 16px; min-width: 0; }
-  .card h2 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-  .wide { grid-column: 1 / -1; }
-  .pick { font-size: 22px; font-weight: 700; margin: 0; }
-  .sub { color: var(--muted); margin: 4px 0 0; }
+  html, body { margin: 0; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+  a { color: inherit; }
+  .app { display: grid; grid-template-columns: 228px minmax(0, 1fr); min-height: 100vh; }
+
+  /* Sidebar */
+  aside { border-right: 1px solid var(--line); padding: 18px 12px; position: sticky; top: 0; height: 100vh; background: var(--bg); }
+  .brand { display: flex; gap: 10px; align-items: center; padding: 0 8px 22px; }
+  .logo { width: 36px; height: 36px; border-radius: 10px; background: var(--accent); display: grid; place-items: center; flex: none; }
+  .brand b { font-size: 15px; letter-spacing: .02em; text-transform: uppercase; line-height: 1.15; }
+  nav.side a { display: flex; gap: 10px; align-items: center; padding: 9px 12px; border-radius: 10px; color: var(--muted);
+               text-decoration: none; margin-bottom: 2px; font-size: 14px; }
+  nav.side a:hover { background: var(--panel); color: var(--ink); }
+  nav.side a.on { background: var(--panel-2); color: var(--ink); box-shadow: inset 3px 0 0 var(--accent); }
+  nav.side svg { width: 17px; height: 17px; flex: none; }
+
+  /* Top */
+  main { min-width: 0; }
+  .top { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap;
+         padding: 16px 24px; border-bottom: 1px solid var(--line); }
+  .top h1 { margin: 0; font-size: 18px; letter-spacing: .01em; }
+  .top h1 span { color: var(--muted); font-weight: 500; }
+  .crumb { color: var(--muted); font-size: 12px; margin-top: 2px; }
+  .live { display: inline-flex; gap: 8px; align-items: center; color: var(--good); background: var(--good-soft);
+          border: 1px solid rgba(61,220,132,.35); border-radius: 8px; padding: 6px 10px; font-size: 12px; font-weight: 600; letter-spacing: .02em; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--good); box-shadow: 0 0 0 3px rgba(61,220,132,.25); }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; padding: 14px 24px; border-bottom: 1px solid var(--line); }
+  .pill { display: inline-flex; gap: 8px; align-items: center; border: 1px solid var(--line); background: var(--panel); border-radius: 8px;
+          padding: 7px 11px; color: var(--muted); font-size: 13px; }
+  .pill b { color: var(--ink); font-weight: 600; }
+  .pill select { background: transparent; border: 0; color: var(--ink); font: inherit; font-weight: 600; outline: none; }
+  .pill select option { background: var(--panel); }
+  .search { margin-left: auto; min-width: 240px; }
+  .search input { background: transparent; border: 0; color: var(--ink); font: inherit; outline: none; width: 100%; }
+  .btn { border: 1px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 8px; padding: 7px 12px;
+         font: inherit; font-size: 13px; cursor: pointer; text-decoration: none; }
+  .btn.accent { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+
+  /* Grid */
+  .content { padding: 20px 24px 40px; display: grid; gap: 16px; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; min-width: 0; }
+  .label { font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); margin: 0 0 8px; }
+  .kpi .big { font-size: 28px; font-weight: 700; letter-spacing: -.01em; line-height: 1.1; }
+  .kpi .mid { font-size: 19px; font-weight: 700; line-height: 1.25; }
+  .kpi .sub { color: var(--muted); font-size: 12.5px; margin-top: 4px; }
+  .kpi .row { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
+  .delta { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 600; padding: 3px 8px; border-radius: 6px;
+           color: var(--good); background: var(--good-soft); border: 1px solid rgba(61,220,132,.3); }
+  .hot { color: var(--accent); font-weight: 700; }
+  .main2 { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+  .stack { display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .maptools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tool { border: 1px solid var(--line); background: var(--panel-2); color: var(--muted); border-radius: 8px; padding: 6px 10px;
+          font: inherit; font-size: 12.5px; cursor: pointer; }
+  .tool.on { color: var(--ink); border-color: var(--accent); }
+  #map { height: 520px; border-radius: 10px; background: #0a0f14; z-index: 0; }
+  .densitybar { height: 8px; border-radius: 4px; background: linear-gradient(90deg, #2ec4b6, #f5e663, #ff9a3c, #ff3d2e, #9b0f0f); width: 180px; margin: 6px 0 4px; }
+  .legend { position: absolute; left: 12px; bottom: 12px; z-index: 500; background: rgba(13,18,24,.88); border: 1px solid var(--line);
+            border-radius: 10px; padding: 9px 12px; font-size: 12px; color: var(--muted); }
+  .legend b { color: var(--ink); font-size: 12.5px; }
+  .dark-tiles { filter: invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.35); }
+  .leaflet-tooltip.zone { background: rgba(13,18,24,.9); border: 1px solid var(--line); color: var(--ink); border-radius: 8px;
+                          padding: 5px 9px; font: 12.5px/1.35 ui-sans-serif, system-ui, sans-serif; box-shadow: none; }
+  .leaflet-tooltip.zone small { color: var(--muted); }
+  .leaflet-tooltip.zone::before { display: none; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background: var(--panel-2); color: var(--ink); }
+  .leaflet-popup-content { font: 13px/1.45 ui-sans-serif, system-ui, sans-serif; }
+  .leaflet-container a.leaflet-popup-close-button { color: var(--muted); }
+
+  /* Chart */
+  svg.chart { width: 100%; height: auto; display: block; }
+  .chart text { fill: var(--muted); font-size: 11px; }
+  .chartlegend { display: flex; gap: 18px; justify-content: center; color: var(--muted); font-size: 12px; margin-top: 6px; flex-wrap: wrap; }
+  .chartlegend i { display: inline-block; width: 18px; height: 0; border-top: 3px solid var(--accent); vertical-align: middle; margin-right: 6px; }
+  .chartlegend i.base { border-top: 2px dashed var(--base); }
+
+  /* Table */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th { text-align: left; color: var(--muted); font-weight: 600; font-size: 12px; padding: 8px 8px; background: var(--panel-2); }
+  td { padding: 10px 8px; border-top: 1px solid var(--line); vertical-align: top; }
+  td.rank { color: var(--accent); font-weight: 700; width: 26px; }
+  tr.click { cursor: pointer; }
+  tr.click:hover td { background: rgba(255,255,255,.02); }
+  .sat-low { color: var(--good); } .sat-med { color: var(--warn); } .sat-high { color: var(--bad); }
+
+  /* Insights + revenue */
+  .bottom { display: grid; grid-template-columns: 1.25fr 1fr; gap: 16px; }
+  .insight { display: flex; gap: 10px; margin: 0 0 10px; }
+  .insight b { color: var(--ink); }
+  .spark { color: var(--accent); flex: none; margin-top: 2px; }
+  .bars { display: grid; gap: 12px; }
+  .bar .t { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; margin-bottom: 5px; }
+  .track { height: 10px; border-radius: 5px; background: var(--panel-2); overflow: hidden; }
+  .fill { height: 100%; border-radius: 5px; }
+  .money { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-top: 14px; }
+  .money div { background: var(--panel-2); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+  .money small { display: block; color: var(--muted); font-size: 11.5px; }
+  .money b { font-size: 18px; }
+  .money .g b { color: var(--good); }
+
+  /* Disclosure */
+  details { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
+  details > summary { list-style: none; cursor: pointer; padding: 14px 18px; display: flex; justify-content: space-between; align-items: center;
+                      font-size: 11px; font-weight: 700; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+  details > summary::-webkit-details-marker { display: none; }
+  details > summary::after { content: "+"; font-size: 18px; font-weight: 400; color: var(--faint); }
+  details[open] > summary::after { content: "–"; }
+  details .body { padding: 0 18px 16px; }
+  details.inline { background: transparent; border: 0; margin-top: 12px; }
+  details.inline > summary { padding: 0; justify-content: flex-start; gap: 6px; text-transform: none; letter-spacing: 0; font-size: 13px; font-weight: 500; }
+  details.inline .body { padding: 10px 0 0; }
+  .more { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-items: start; }
   ul { list-style: none; margin: 0; padding: 0; }
-  li { padding: 9px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; align-items: flex-start; }
-  li:first-child { border-top: 0; padding-top: 0; }
+  li { padding: 9px 0; border-top: 1px solid var(--line); display: flex; gap: 10px; }
+  li:first-child { border-top: 0; }
   .grow { flex: 1; min-width: 0; }
-  .title { font-weight: 600; }
-  .why { color: var(--muted); font-size: 13px; }
-  .pill { font-size: 12px; font-weight: 700; padding: 3px 9px; border-radius: 999px; white-space: nowrap; text-transform: uppercase; }
-  .high { color: var(--high); background: var(--high-bg); }
-  .medium { color: var(--med); background: var(--med-bg); }
-  .low { color: var(--low); background: var(--low-bg); }
-  a.src { color: var(--accent); font-size: 13px; white-space: nowrap; }
-  form { display: grid; gap: 8px; margin-top: 12px; }
-  form .row { display: flex; gap: 8px; }
-  input, select { border: 1px solid var(--line); border-radius: 10px; padding: 9px 11px; font: inherit; font-size: 16px;
-                  background: var(--card); color: var(--ink); min-width: 0; }
-  input.note { width: 100%; }
-  form button { border: 0; border-radius: 10px; background: var(--accent); color: #fff; padding: 10px; font: inherit; font-weight: 600; cursor: pointer; }
-  .status { color: var(--muted); padding: 40px 16px; text-align: center; grid-column: 1 / -1; }
-  footer { color: var(--muted); font-size: 12px; text-align: center; padding-bottom: 24px; }
-  #map { height: 420px; border-radius: 12px; border: 1px solid var(--line); z-index: 0; }
-  @media (max-width: 500px) { #map { height: 320px; } }
-  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
-  .chips button { border: 1px solid var(--line); background: var(--card); color: var(--ink); border-radius: 999px;
-                  padding: 5px 12px; font: inherit; font-size: 13px; cursor: pointer; }
-  .chips button.on { background: var(--ink); color: var(--card); border-color: var(--ink); }
-  .legend { display: flex; gap: 14px; flex-wrap: wrap; color: var(--muted); font-size: 13px; margin-top: 8px; }
-  .dot { display: inline-block; width: 11px; height: 11px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
-  li.clickable { cursor: pointer; }
-  li.clickable:hover .title { color: var(--accent); }
-  .leaflet-popup-content { font: 14px/1.4 system-ui, sans-serif; }
+  .muted { color: var(--muted); font-size: 12.5px; }
+  a.src { color: var(--accent); font-size: 12px; text-decoration: none; white-space: nowrap; }
+  .assume { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+  .assume label { font-size: 11.5px; color: var(--muted); display: grid; gap: 4px; }
+  input.f, select.f { background: var(--panel-2); border: 1px solid var(--line); border-radius: 8px; color: var(--ink); padding: 8px 10px; font: inherit; font-size: 16px; width: 100%; min-width: 0; }
+  form.log { display: grid; gap: 8px; margin-top: 12px; }
+  form.log button { border: 0; border-radius: 8px; background: var(--accent); color: #fff; padding: 10px; font: inherit; font-weight: 600; cursor: pointer; }
+  .status { color: var(--muted); padding: 80px 24px; text-align: center; }
+  footer { color: var(--faint); font-size: 12px; text-align: center; padding: 0 0 28px; }
+
+  @media (max-width: 1200px) { .kpis { grid-template-columns: repeat(2, 1fr); } .main2, .bottom { grid-template-columns: 1fr; } .more { grid-template-columns: 1fr; } }
+  @media (max-width: 860px) {
+    .app { grid-template-columns: minmax(0, 1fr); }
+    aside { min-width: 0; }
+    aside { position: static; height: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: calc(12px + env(safe-area-inset-top)) 12px 8px; }
+    .brand { padding-bottom: 10px; }
+    nav.side { display: flex; overflow-x: auto; gap: 4px; }
+    nav.side a { white-space: nowrap; padding: 7px 10px; }
+    nav.side a.on { box-shadow: inset 0 -2px 0 var(--accent); }
+    .top, .filters, .content { padding-left: 16px; padding-right: 16px; }
+    .search { margin-left: 0; min-width: 0; flex: 1 1 100%; }
+    #map { height: 380px; }
+    .money { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) { table th:nth-child(4), table td:nth-child(4) { display: none; } td, th { padding: 9px 5px; }
+    .kpis { grid-template-columns: 1fr; } .kpi .big { font-size: 24px; } }
 </style>
 </head>
 <body>
-<header>
-  <div>
-    <h1 id="truck">Truck Scout</h1>
-    <p id="headline">Overview · live Austin data</p>
-  </div>
-  <nav>
-    <button id="refresh">Refresh</button>
-    <a class="primary" href="/">Chat</a>
-  </nav>
-</header>
-<main id="main"><div class="status">Pulling live Austin data… (about 15 seconds)</div></main>
-<footer id="foot"></footer>
+<div class="app">
+  <aside>
+    <div class="brand">
+      <div class="logo" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round">
+        <circle cx="12" cy="12" r="2" fill="#fff"/><path d="M7.8 16.2a6 6 0 0 1 0-8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 19.1a10 10 0 0 1 0-14.2M19.1 4.9a10 10 0 0 1 0 14.2"/></svg></div>
+      <b>Calle<br>Sonar</b>
+    </div>
+    <nav class="side">
+      <a href="#top" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Dashboard</a>
+      <a href="#mapcard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14"/></svg>Predictive Map</a>
+      <a href="#forecast"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Hourly Forecast</a>
+      <a href="#rankings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 6h13M8 12h13M8 18h13M3 6h1M3 12h1M3 18h1"/></svg>Zone Rankings</a>
+      <a href="#revenue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M15 9.5c-.5-1-1.6-1.5-3-1.5-1.7 0-3 .9-3 2s1.3 1.7 3 2 3 .9 3 2-1.3 2-3 2c-1.4 0-2.5-.5-3-1.5M12 6v2M12 16v2"/></svg>Revenue Estimator</a>
+      <a href="#insights"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></svg>AI Insights</a>
+      <a href="#more"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M4 12h16M4 17h10"/></svg>Details</a>
+      <a href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.4A8 8 0 1 1 21 12z"/></svg>Chat</a>
+    </nav>
+  </aside>
+
+  <main id="top">
+    <div class="top">
+      <div>
+        <h1>CALLE SONAR <span>| Foot Traffic Predictor</span></h1>
+        <div class="crumb">Austin, TX › <span id="truck">Your truck</span></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap">
+        <span class="live" id="live"><i></i>LISTENING…</span>
+        <button class="btn" id="refresh">↻ Refresh</button>
+      </div>
+    </div>
+    <div class="filters">
+      <label class="pill">Forecast: <select id="day"></select></label>
+      <span class="pill" id="wx">Weather: …</span>
+      <label class="pill search"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <input id="q" placeholder="Search zones, parks or events…"></label>
+    </div>
+    <div class="content" id="content"><div class="status">Listening to the streets of Austin… (about 30 seconds the first time)</div></div>
+    <footer id="foot"></footer>
+  </main>
+</div>
+
 <script>
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const src = u => /^https?:\/\//.test(u || '') ? `<a class="src" href="${esc(u)}" target="_blank" rel="noopener">source</a>`
-                                              : (u ? `<span class="why">${esc(u)}</span>` : '');
-const pill = l => `<span class="pill ${esc(l)}">${esc(l)}</span>`;
-const order = { high: 0, medium: 1, low: 2 };
+const src = u => /^https?:\/\//.test(u || '') ? `<a class="src" href="${esc(u)}" target="_blank" rel="noopener">source ↗</a>`
+                                              : (u ? `<span class="muted">${u === 'history' ? 'your history' : esc(u)}</span>` : '');
+const money = n => '$' + Math.round(n).toLocaleString();
+const range = (lo, hi) => Math.round(lo) === Math.round(hi) ? money(lo) : money(lo) + '–' + money(hi);
+const num = n => Math.round(n).toLocaleString();
+const k = n => n >= 1000 ? (n / 1000).toFixed(n >= 10000 ? 0 : 1) + 'k' : String(Math.round(n));
+const mid = (a, b) => (Number(a) + Number(b)) / 2;
+const sameDay = (a, b) => String(a).slice(0, 3).toLowerCase() === String(b).slice(0, 3).toLowerCase();
+const SPARK = '<svg class="spark" width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.2 6.6L21 11l-6.8 2.4L12 20l-2.2-6.6L3 11l6.8-2.4z"/></svg>';
 
-fetch('/api/profile').then(r => r.json()).then(p => { document.getElementById('truck').textContent = p.name + ' · Dashboard'; }).catch(() => {});
+let D, P, A, day, query = '', map, heat, zones, markers = new Map(), showHeat = true, showZones = true;
 
-function render(d) {
-  document.getElementById('headline').textContent = d.headline;
-  const traffic = [...d.traffic].sort((a, b) => order[a.level] - order[b.level]);
-  const comps = [...d.competitors].sort((a, b) => order[a.overlap] - order[b.overlap]);
-  const hist = (d.history || []).map(h => `<li><span class="pill ${h.rating === 'great' || h.rating === 'good' ? 'low' : h.rating === 'info' ? 'medium' : 'high'}">${esc(h.rating)}</span>
-      <div class="grow"><div class="title">${esc(h.spot || 'General')}</div><div class="why">${esc(h.date)} · ${esc(h.note)}</div></div></li>`).join('');
-  document.getElementById('main').innerHTML = `
-    <section class="card">
-      <h2>Best move</h2>
-      <p class="pick">${esc(d.top_pick.spot)}</p>
-      <p class="sub">${esc(d.top_pick.when)}</p>
-      <p>${esc(d.top_pick.why)} ${src(d.top_pick.source)}</p>
-    </section>
-    <section class="card">
-      <h2>Heads-up</h2>
-      <ul>${d.alerts.map(a => `<li><div class="grow">${esc(a.text)}</div>${src(a.source)}</li>`).join('') || '<li>No alerts.</li>'}</ul>
-    </section>
-    <section class="card wide" style="order:-1">
-      <h2>Foot traffic map · where and when customers will be</h2>
-      <div class="chips" id="days"></div>
-      <div id="map"></div>
-      <div class="legend">
-        <span><span class="dot" style="background:#c2410c"></span>High</span>
-        <span><span class="dot" style="background:#ca8a04"></span>Medium</span>
-        <span><span class="dot" style="background:#4d6b57"></span>Low</span>
-        <span>Bigger circle = bigger crowd · tap a circle for when and why</span>
-      </div>
-      <ul id="trafficlist" style="margin-top:12px"></ul>
-      <p class="why" style="margin:10px 0 0">Estimates from live events, weather, day of week and your own history. You make the call.</p>
-    </section>
-    <section class="card">
-      <h2>Competitors nearby</h2>
-      <ul>${comps.map(c => `<li><div class="grow"><div class="title">${esc(c.name)}</div>
-        <div class="why">${esc(c.cuisine)} · ${esc(c.where)}</div></div>${pill(c.overlap)}${src(c.source)}</li>`).join('') || '<li>None found.</li>'}</ul>
-      <p class="why" style="margin:10px 0 0">Badge = how much their menu overlaps with yours.</p>
-    </section>
-    <section class="card">
-      <h2>What I've learned about your truck</h2>
-      <ul>${d.learned.map(l => `<li><div class="grow">${esc(l)}</div></li>`).join('')}</ul>
-      <form id="log">
-        <div class="row">
-          <input name="spot" placeholder="Spot (e.g. Rainey St)">
-          <select name="rating"><option value="great">Great</option><option value="good">Good</option>
-            <option value="slow">Slow</option><option value="bad">Bad</option><option value="info">Note</option></select>
-        </div>
-        <input class="note" name="note" placeholder="How did it go? e.g. sold out of al pastor by 1:30, ~$1,400" required>
-        <button>Log today</button>
-      </form>
-      ${hist ? `<h2 style="margin-top:16px">Your log</h2><ul>${hist}</ul>` : ''}
-    </section>`;
-  drawMap(traffic);
-  document.getElementById('foot').textContent = d.cached ? 'Saved overview (refreshes every 30 min or when you log a day)'
-    : `Built live in ${d.stats.seconds}s · ${d.stats.tavily_credits} Tavily credits`;
-  document.getElementById('log').addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = new FormData(e.target);
-    const btn = e.target.querySelector('button'); btn.disabled = true; btn.textContent = 'Saving and re-learning…';
-    await fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(Object.fromEntries(f)) });
-    load();
-  });
+// ---- Revenue model, calibrated to what THIS truck usually sells ----
+// usual orders/hr = usual sales / avg ticket / hours; capture = that / usual people per hr.
+// projected = min(people/hr x capture, crew max orders/hr) x hours x avg ticket
+function model(lo, hi, hours) {
+  const c = D.comparison, h = hours || A.hours;
+  const capture = (A.usual / A.ticket / A.hours) / Math.max(1, mid(c.usual_people_low, c.usual_people_high));
+  const s = p => Math.min(p * capture, A.maxOrders) * h * A.ticket;
+  return { low: s(lo), high: s(hi), mid: s(mid(lo, hi)), capture, capped: mid(lo, hi) * capture > A.maxOrders };
+}
+const rowsFor = () => D.traffic.filter(t => t.day === day && (!query || (t.place + ' ' + t.why).toLowerCase().includes(query)));
+
+function kpis() {
+  const pts = D.hourly.points, isHourlyDay = sameDay(D.hourly.day, day);
+  const total = pts.reduce((s, p) => s + p.predicted, 0), base = pts.reduce((s, p) => s + p.baseline, 0);
+  const rows = D.traffic.filter(t => t.day === day);
+  const top = [...rows].sort((a, b) => b.demand_score - a.demand_score)[0] || {};
+  const max = Math.max(...pts.map(p => p.predicted), 1);
+  const spark = pts.map((p, i) => `${(i / (pts.length - 1) * 120).toFixed(1)},${(38 - p.predicted / max * 34).toFixed(1)}`).join(' ');
+  const zoneSum = rows.reduce((s, t) => s + mid(t.people_low, t.people_high), 0);
+  return `<div class="kpis">
+    <div class="panel kpi"><p class="label">Total predicted foot traffic</p>
+      <div class="row"><div><div class="big">${isHourlyDay ? num(total) : num(zoneSum) + '/hr'}</div>
+        ${isHourlyDay ? `<div class="sub">people out across the day</div><span class="delta">${total >= base ? '+' : ''}${((total / Math.max(1, base) - 1) * 100).toFixed(1)}% vs. typical ${esc(day)}</span>`
+                      : `<div class="sub">people/hr across ${rows.length} zones at their peak</div>`}</div>
+        ${isHourlyDay ? `<svg width="120" height="40" viewBox="0 0 120 40"><polyline points="${spark}" fill="none" stroke="var(--accent)" stroke-width="2"/></svg>` : ''}</div></div>
+    <div class="panel kpi"><p class="label">Top predicted zone</p>
+      <div class="mid">${esc(top.place || '—')}</div>
+      <div class="sub">Demand: <span class="hot">${top.demand_score >= 8.5 ? 'EXTREME' : top.demand_score >= 7 ? 'HIGH' : 'MODERATE'} (${(+top.demand_score || 0).toFixed(1)}/10)</span></div>
+      <div class="sub">Peak: ${esc(top.peak || top.time_window || '')}</div></div>
+    <div class="panel kpi"><p class="label">Optimal selling windows</p>
+      <div class="mid">${esc(D.selling_windows)}</div><div class="sub">For ${esc(P.name || 'your truck')}, based on crowds and your menu</div></div>
+    <div class="panel kpi"><p class="label">External surge impact</p>
+      <div class="mid">Event boost: ${D.surge.pct >= 0 ? '+' : ''}${Math.round(D.surge.pct)}%</div><div class="sub">${esc(D.surge.reason)}</div></div>
+  </div>`;
 }
 
-const COLORS = { high: '#c2410c', medium: '#ca8a04', low: '#4d6b57' };
-const RADIUS = { high: 18, medium: 13, low: 9 };
-let map, layer, markers = [];
+function chart() {
+  const pts = D.hourly.points, W = 640, H = 230, L = 34, R = 10, T = 44, B = 28;
+  const max = Math.max(...pts.flatMap(p => [p.predicted, p.baseline]), 1) * 1.1;
+  const x = i => L + i / (pts.length - 1) * (W - L - R), y = v => T + (1 - v / max) * (H - T - B);
+  const line = key => pts.map((p, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
+  const area = line('predicted') + `L${x(pts.length - 1)},${H - B}L${x(0)},${H - B}Z`;
+  const dinner = pts.reduce((b, p, i) => p.predicted > pts[b].predicted ? i : b, 0);
+  const lunchRange = pts.map((p, i) => i).filter(i => i <= 9 && Math.abs(i - dinner) > 3);
+  const lunch = lunchRange.length ? lunchRange.reduce((b, i) => pts[i].predicted > pts[b].predicted ? i : b, lunchRange[0]) : null;
+  const note = (i, label) => `<line x1="${x(i)}" x2="${x(i)}" y1="${y(pts[i].predicted)}" y2="${H - B}" stroke="var(--accent)" stroke-dasharray="3 3" opacity=".6"/>
+    <circle cx="${x(i)}" cy="${y(pts[i].predicted)}" r="5" fill="var(--panel)" stroke="var(--ink)" stroke-width="2"/>
+    <g transform="translate(${Math.min(Math.max(x(i) - 50, L), W - R - 100)},${Math.max(y(pts[i].predicted) - 40, 2)})">
+      <rect width="100" height="32" rx="6" fill="var(--panel-2)" stroke="var(--line)"/>
+      <text x="50" y="14" text-anchor="middle" style="fill:var(--ink);font-weight:700">${esc(pts[i].hour)}</text>
+      <text x="50" y="26" text-anchor="middle">${label} · ${k(pts[i].predicted)}/hr</text></g>`;
+  const ticks = pts.map((p, i) => i % 3 === 0 ? `<text x="${x(i)}" y="${H - 8}" text-anchor="middle">${esc(p.hour)}</text>` : '').join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="24-hour foot traffic forecast">
+    <defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff7a2f" stop-opacity=".45"/><stop offset="1" stop-color="#ff7a2f" stop-opacity="0"/></linearGradient></defs>
+    ${[0.25, 0.5, 0.75].map(f => `<line x1="${L}" x2="${W - R}" y1="${T + f * (H - T - B)}" y2="${T + f * (H - T - B)}" stroke="var(--line)"/>`).join('')}
+    <path d="${area}" fill="url(#g)"/>
+    <path d="${line('baseline')}" fill="none" stroke="var(--base)" stroke-width="2" stroke-dasharray="5 5"/>
+    <path d="${line('predicted')}" fill="none" stroke="var(--accent)" stroke-width="2.5"/>
+    ${lunch !== null ? note(lunch, 'Lunch') : ''}${note(dinner, 'Peak')}${ticks}</svg>`;
+}
 
-function drawMap(traffic) {
-  const listEl = document.getElementById('trafficlist');
-  const days = ['All', ...new Set(traffic.map(t => t.day))];
-  let current = 'All';
+function table() {
+  const rows = [...rowsFor()].sort((a, b) => b.demand_score - a.demand_score);
+  const sat = n => n >= 10 ? `<span class="sat-high">High (${n} trucks)</span>` : n >= 4 ? `<span class="sat-med">Med (${n} trucks)</span>` : `<span class="sat-low">Low (${n} truck${n === 1 ? '' : 's'})</span>`;
+  return `<table><thead><tr><th></th><th>Zone</th><th>Est. people/hr</th><th>Peak</th><th>Demand</th><th>Saturation</th></tr></thead><tbody>
+    ${rows.map((t, i) => `<tr class="click" data-key="${esc(t.place + '|' + t.day + '|' + t.time_window)}"><td class="rank">${i + 1}.</td>
+      <td><b>${esc(t.place)}</b><div class="muted">${esc(t.time_window)}</div></td>
+      <td>${k(t.people_low)}–${k(t.people_high)}</td><td>${esc(t.peak)}</td><td>${(+t.demand_score).toFixed(1)}/10</td><td>${sat(+t.trucks_nearby || 0)}</td></tr>`).join('')
+      || '<tr><td colspan="6" class="muted">No zones match.</td></tr>'}</tbody></table>
+    <details class="inline"><summary class="muted">Where these numbers come from</summary><div class="body"><ul>
+      ${rows.map(t => `<li><div class="grow"><b>${esc(t.place)}</b><div class="muted">${esc(t.crowd_basis)}</div></div>${src(t.source)}</li>`).join('')}</ul></div></details>`;
+}
 
-  if (map) { map.remove(); }
-  if (!window.L) {
-    document.getElementById('map').outerHTML = '<p class="why">Map needs an internet connection to load.</p>';
-  } else {
-    map = L.map('map', { scrollWheelZoom: false }).setView([30.2672, -97.7431], 12);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      maxZoom: 18, attribution: '&copy; OpenStreetMap contributors'
-    }).addTo(map);
-    layer = L.layerGroup().addTo(map);
-  }
+function revenue() {
+  const c = D.comparison, best = model(c.best_people_low, c.best_people_high);
+  const maxP = Math.max(c.best_people_high, c.usual_people_high, 1);
+  const bar = (name, lo, hi, color) => `<div class="bar"><div class="t"><b>${esc(name)}</b><span class="muted">${num(lo)}–${num(hi)} people/hr</span></div>
+    <div class="track"><div class="fill" style="width:${Math.max(4, mid(lo, hi) / maxP * 100)}%;background:${color}"></div></div></div>`;
+  return `<p class="label">Revenue estimator · proof · ${esc(c.day)} ${esc(c.time_window)}</p>
+    <div class="bars">${bar(c.best_spot + ' (Calle Sonar pick)', c.best_people_low, c.best_people_high, 'var(--accent)')}
+      ${bar(c.usual_spot + ' (your usual)', c.usual_people_low, c.usual_people_high, 'var(--base)')}</div>
+    <div class="money"><div><small>Your usual night</small><b>${money(A.usual)}</b></div>
+      <div class="g"><small>Projected at pick</small><b>${range(best.low, best.high)}</b></div>
+      <div class="g"><small>Extra if you move</small><b>+${money(Math.max(0, best.mid - A.usual))}</b></div></div>
+    ${best.capped ? `<p class="muted" style="margin:10px 0 0">Capped by your crew's speed (${A.maxOrders} orders/hr). There's more demand than you can serve.</p>` : ''}
+    <details class="inline"><summary class="muted">How we calculated this · adjust</summary><div class="body">
+      <p class="muted" style="margin:0 0 8px">Your usual ${money(A.usual)} ÷ ${money(A.ticket)} ticket ÷ ${A.hours} hrs = ${(A.usual / A.ticket / A.hours).toFixed(0)} orders/hr,
+        so about ${(best.capture * 100).toFixed(1)}% of people walking past buy. Same rate × the new spot's foot traffic, capped at your crew's speed.
+        Foot traffic is estimated from live event and venue data, not a sensor count.</p>
+      <ul><li><div class="grow"><b>${esc(c.best_spot)}</b><div class="muted">${esc(c.best_basis)}</div></div>${src(c.best_source)}</li>
+          <li><div class="grow"><b>${esc(c.usual_spot)}</b><div class="muted">${esc(c.usual_basis)}</div></div>${src(c.usual_source)}</li></ul>
+      <div class="assume">
+        <label>Usual night sales ($)<input class="f" type="number" data-a="usual" value="${A.usual}"></label>
+        <label>Avg ticket ($)<input class="f" type="number" data-a="ticket" value="${A.ticket}"></label>
+        <label>Max orders / hour<input class="f" type="number" data-a="maxOrders" value="${A.maxOrders}"></label>
+        <label>Hours open<input class="f" type="number" data-a="hours" value="${A.hours}"></label>
+      </div></div></details>`;
+}
 
-  function show() {
-    const rows = traffic.filter(t => current === 'All' || t.day === current);
-    markers = [];
-    if (layer) {
-      layer.clearLayers();
-      const pts = [];
-      rows.forEach(t => {
-        if (t.lat == null || t.lng == null) { markers.push(null); return; }
-        const m = L.circleMarker([t.lat, t.lng], {
-          radius: RADIUS[t.level], color: COLORS[t.level], fillColor: COLORS[t.level], fillOpacity: .45, weight: 2
-        }).bindPopup(`<strong>${esc(t.place)}</strong><br>${esc(t.day)}, ${esc(t.time_window)}<br>
-          <span class="pill ${esc(t.level)}">${esc(t.level)}</span> ${esc(t.why)}<br>
-          ${t.located === 'approximate' ? '<em>Approximate location</em><br>' : ''}${src(t.source)}`);
-        m.addTo(layer); markers.push(m); pts.push([t.lat, t.lng]);
-      });
-      if (pts.length) map.fitBounds(pts, { padding: [40, 40], maxZoom: 14 });
+function render() {
+  const insights = D.insights.map(i => `<p class="insight">${SPARK}<span><b>${esc(i.label)}:</b> ${esc(i.text)}</span></p>`).join('');
+  const hist = (D.history || []).map(h => `<li><div class="grow"><b>${esc(h.spot || 'General')}</b> · ${esc(h.rating)}<div class="muted">${esc(h.date)} · ${esc(h.note)}</div></div></li>`).join('');
+  document.getElementById('content').innerHTML = `
+    <div id="kpis">${kpis()}</div>
+    <div class="main2">
+      <section class="panel" id="mapcard"><p class="label">Predictive foot traffic heatmap — Austin, TX</p>
+        <div class="maptools"><button class="tool on" id="t-heat">Heatmap view</button><button class="tool on" id="t-zones">Zones</button></div>
+        <div style="position:relative"><div id="map"></div>
+          <div class="legend"><b>Pedestrian density</b><div class="densitybar"></div>Low (teal) to extreme (dark red)</div></div></section>
+      <div class="stack">
+        <section class="panel" id="forecast"><p class="label">24-hour foot traffic forecast · ${esc(D.hourly.day)}</p>${chart()}
+          <div class="chartlegend"><span><i></i>Predicted (with live events)</span><span><i class="base"></i>Typical ${esc(D.hourly.day)} (estimate)</span></div>
+          <details class="inline"><summary class="muted">How this curve is built</summary><div class="body muted">${esc(D.hourly.basis)}</div></details></section>
+        <section class="panel" id="rankings"><p class="label">Top predicted hotspots · ${esc(day)}</p><div id="tbl">${table()}</div></section>
+      </div>
+    </div>
+    <div class="bottom">
+      <section class="panel" id="insights"><p class="label">AI predictive insights & recommendations</p>${insights}
+        <p class="insight">${SPARK}<span><b>Best move:</b> ${esc(D.top_pick.spot)}, ${esc(D.top_pick.when)}. ${esc(D.top_pick.why)}</span></p></section>
+      <section class="panel" id="revenue"></section>
+    </div>
+    <div class="more" id="more">
+      <details><summary>Heads-up · ${D.alerts.length}</summary><div class="body"><ul>
+        ${D.alerts.map(a => `<li><div class="grow">${esc(a.text)}</div>${src(a.source)}</li>`).join('') || '<li>Nothing to worry about.</li>'}</ul></div></details>
+      <details><summary>Competitors nearby · ${D.competitors.length}</summary><div class="body"><ul>
+        ${D.competitors.map(c => `<li><div class="grow"><b>${esc(c.name)}</b><div class="muted">${esc(c.cuisine)} · ${esc(c.where)} · ${esc(c.overlap)} menu overlap</div></div>${src(c.source)}</li>`).join('') || '<li>None found.</li>'}</ul></div></details>
+      <details><summary>What I've learned about your truck</summary><div class="body"><ul>${D.learned.map(l => `<li>${esc(l)}</li>`).join('')}</ul>
+        <form class="log" id="log"><input class="f" name="spot" placeholder="Where (e.g. Rainey St)">
+          <select class="f" name="rating"><option value="great">Great</option><option value="good">Good</option><option value="slow">Slow</option><option value="bad">Bad</option><option value="info">Note</option></select>
+          <input class="f" name="note" placeholder="How did it go? e.g. $1,400, sold out by 9" required><button>Log today · it learns from every night</button></form>
+        ${hist ? `<p class="label" style="margin-top:14px">Your log</p><ul>${hist}</ul>` : ''}</div></details>
+    </div>`;
+  document.getElementById('revenue').innerHTML = revenue();
+  wire();
+  drawMap();
+}
+
+function drawMap() {
+  if (!window.L) { document.getElementById('map').innerHTML = '<p class="status">The map needs an internet connection.</p>'; return; }
+  if (map) map.remove();
+  map = L.map('map', { scrollWheelZoom: false, zoomControl: false }).setView([30.2672, -97.7431], 12);
+  L.control.zoom({ position: 'bottomright' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, className: 'dark-tiles', attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
+  zones = L.layerGroup(); markers.clear();
+  const rows = rowsFor().filter(t => t.lat != null && t.lng != null);
+  const maxP = Math.max(...rows.map(t => mid(t.people_low, t.people_high)), 1);
+  const pts = [];
+  const labelled = new Set([...rows].sort((a, b) => b.demand_score - a.demand_score).slice(0, 4));
+  rows.forEach(t => {
+    const w = mid(t.people_low, t.people_high) / maxP;
+    pts.push([t.lat, t.lng, w]);
+    for (let j = 0; j < 10; j++) { // spread each zone into a soft blob sized by its crowd
+      const a = j / 10 * Math.PI * 2, r = 0.0025 + w * 0.004;
+      pts.push([t.lat + Math.sin(a) * r, t.lng + Math.cos(a) * r * 1.15, w * 0.55]);
     }
-    listEl.innerHTML = rows.map((t, i) => `<li class="clickable" data-i="${i}">${pill(t.level)}<div class="grow">
-      <div class="title">${esc(t.place)} · ${esc(t.day)}, ${esc(t.time_window)}</div>
-      <div class="why">${esc(t.why)}${t.lat == null ? ' · not on map' : ''}</div></div>${src(t.source)}</li>`).join('');
-    listEl.querySelectorAll('li').forEach(li => li.addEventListener('click', e => {
-      if (e.target.closest('a')) return;
-      const m = markers[+li.dataset.i];
-      if (m) { map.setView(m.getLatLng(), 15); m.openPopup(); document.getElementById('map').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
-    }));
-    document.querySelectorAll('#days button').forEach(b => b.classList.toggle('on', b.textContent === current));
-  }
+    const m = model(t.people_low, t.people_high);
+    const pin = L.circleMarker([t.lat, t.lng], { radius: 6, color: '#fff', weight: 2, fillColor: w > .66 ? '#ff3d2e' : w > .33 ? '#ff9a3c' : '#2ec4b6', fillOpacity: 1 })
+      .bindTooltip(`<b>${esc(t.place)}</b><br><small>${k(mid(t.people_low, t.people_high))}/hr est. · Peak ${esc(t.peak)}</small>`, { permanent: labelled.has(t), direction: 'right', className: 'zone', offset: [8, 0] })
+      .bindPopup(`<b>${esc(t.place)}</b><br>${esc(t.day)}, ${esc(t.time_window)}<br>${num(t.people_low)}–${num(t.people_high)} people/hr · demand ${(+t.demand_score).toFixed(1)}/10<br>
+        Projected for you: <b>${range(m.low, m.high)}</b><br><span style="color:var(--muted)">${esc(t.why)}</span>
+        ${t.located === 'approximate' ? '<br><em>Approximate location</em>' : ''}<br>${src(t.source)}`);
+    zones.addLayer(pin); markers.set(t.place + '|' + t.day + '|' + t.time_window, pin);
+  });
+  heat = L.heatLayer ? L.heatLayer(pts, { radius: 38, blur: 30, maxZoom: 15, minOpacity: .35,
+    gradient: { 0.2: '#2ec4b6', 0.45: '#f5e663', 0.65: '#ff9a3c', 0.85: '#ff3d2e', 1: '#9b0f0f' } }) : null;
+  if (heat && showHeat) heat.addTo(map);
+  if (showZones) zones.addTo(map);
+  if (rows.length) map.fitBounds(rows.map(t => [t.lat, t.lng]), { padding: [60, 60], maxZoom: 14 });
+}
 
-  document.getElementById('days').innerHTML = days.map(d => `<button>${esc(d)}</button>`).join('');
-  document.querySelectorAll('#days button').forEach(b => b.addEventListener('click', () => { current = b.textContent; show(); }));
-  show();
+function wire() {
+  document.getElementById('t-heat').onclick = e => { showHeat = !showHeat; e.target.classList.toggle('on', showHeat); if (heat) showHeat ? heat.addTo(map) : map.removeLayer(heat); };
+  document.getElementById('t-zones').onclick = e => { showZones = !showZones; e.target.classList.toggle('on', showZones); showZones ? zones.addTo(map) : map.removeLayer(zones); };
+  document.querySelectorAll('#tbl tr.click').forEach(tr => tr.onclick = () => {
+    const m = markers.get(tr.dataset.key); if (!m) return;
+    document.getElementById('mapcard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    map.setView(m.getLatLng(), 15); m.openPopup();
+  });
+  document.querySelectorAll('[data-a]').forEach(inp => inp.onchange = () => {
+    A[inp.dataset.a] = Math.max(1, Number(inp.value) || 1);
+    document.getElementById('revenue').innerHTML = revenue();
+    document.querySelector('#revenue details').open = true;
+    wire();
+  });
+  const log = document.getElementById('log');
+  if (log) log.onsubmit = async e => {
+    e.preventDefault();
+    const b = e.target.querySelector('button'); b.disabled = true; b.textContent = 'Saving and re-learning…';
+    await fetch('/api/log', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
+    load();
+  };
+}
+
+function refreshDay() {
+  document.getElementById('kpis').innerHTML = kpis();
+  document.getElementById('tbl').innerHTML = table();
+  document.querySelector('#rankings .label').textContent = 'Top predicted hotspots · ' + day;
+  wire(); drawMap();
 }
 
 async function load(refresh) {
-  document.getElementById('main').innerHTML = '<div class="status">Pulling live Austin data… (about 15 seconds)</div>';
+  document.getElementById('content').innerHTML = '<div class="status">Listening to the streets of Austin… (about 30 seconds the first time)</div>';
+  document.getElementById('live').innerHTML = '<i></i>LISTENING…';
   try {
-    const d = await (await fetch('/api/dashboard' + (refresh ? '?refresh=1' : ''))).json();
+    const [d, p] = await Promise.all([fetch('/api/dashboard' + (refresh ? '?refresh=1' : '')).then(r => r.json()), fetch('/api/profile').then(r => r.json())]);
     if (d.error) throw new Error(d.error);
-    render(d);
+    D = d; P = p;
+    A = A || { usual: p.usual_night_sales || 900, ticket: p.avg_ticket || 12, maxOrders: p.max_orders_per_hour || 45, hours: Number(d.comparison.hours) || 4 };
+    const days = [...new Set(d.traffic.map(t => t.day))];
+    day = days.includes(day) ? day : (days.find(x => sameDay(x, d.hourly.day)) || days[0]);
+    document.getElementById('day').innerHTML = days.map(x => `<option ${x === day ? 'selected' : ''}>${esc(x)}</option>`).join('');
+    document.getElementById('truck').textContent = p.name;
+    document.getElementById('wx').innerHTML = d.weather.temp_f ? `Weather: <b>${Math.round(d.weather.temp_f)}°F ${esc(d.weather.summary)}</b> · Austin, TX` : 'Weather: <b>forecast unavailable</b>';
+    const nSrc = new Set([...d.traffic, ...d.alerts, ...d.competitors].map(x => x.source).filter(s => /^https?:/.test(s || ''))).size;
+    document.getElementById('live').innerHTML = `<i></i>LIVE · ${nSrc} WEB SOURCES · EVENT IMPACT ${d.surge.pct >= 0 ? '+' : ''}${Math.round(d.surge.pct)}%`;
+    render();
+    document.getElementById('foot').textContent = d.cached ? 'Updated within the last 30 minutes · rebuilds when you log a day'
+      : `Built live in ${d.stats.seconds}s · ${d.stats.tavily_credits} Tavily credits`;
   } catch (e) {
-    document.getElementById('main').innerHTML = `<div class="status">Couldn't load: ${esc(e.message)}</div>`;
+    document.getElementById('content').innerHTML = `<div class="status">Couldn't load: ${esc(e.message)}</div>`;
+    document.getElementById('live').innerHTML = '<i style="background:var(--bad)"></i>OFFLINE';
   }
 }
-document.getElementById('refresh').addEventListener('click', () => load(true));
+document.getElementById('day').onchange = e => { day = e.target.value; refreshDay(); };
+document.getElementById('q').oninput = e => { query = e.target.value.trim().toLowerCase(); if (D) { document.getElementById('tbl').innerHTML = table(); wire(); drawMap(); } };
+document.getElementById('refresh').onclick = () => load(true);
+document.querySelectorAll('nav.side a[href^="#"]').forEach(a => a.addEventListener('click', () => {
+  document.querySelectorAll('nav.side a').forEach(x => x.classList.toggle('on', x === a));
+}));
 load();
 </script>
 </body>

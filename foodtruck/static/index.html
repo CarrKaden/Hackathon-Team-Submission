@@ -6,9 +6,9 @@
 <meta name="theme-color" content="#e8572a">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Truck Scout">
+<meta name="apple-mobile-web-app-title" content="Calle Sonar">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<title>Truck Scout</title>
+<title>Calle Sonar</title>
 <style>
   :root {
     --bg: #f3efe7; --phone: #ffffff; --ink: #1d1b18; --muted: #6f6a62;
@@ -57,7 +57,7 @@
 <body>
 <div class="phone">
   <header>
-    <h1 id="truck">Truck Scout</h1>
+    <h1 id="truck">Calle Sonar</h1>
     <p>Your food truck's business partner · <a href="/dashboard" style="color:var(--me)">Open dashboard →</a></p>
   </header>
   <div id="log"></div>
@@ -78,7 +78,7 @@ const send = document.getElementById('send');
 const history = [];
 
 fetch('/api/profile').then(r => r.json()).then(p => {
-  document.getElementById('truck').textContent = p.name + ' · Truck Scout';
+  document.getElementById('truck').textContent = p.name + ' · Calle Sonar';
 }).catch(() => {});
 
 function escapeHtml(s) {
