@@ -1,6 +1,6 @@
 import { Link, useParams } from 'react-router-dom'
 import { urls, useLookup } from '../api'
-import { ErrorBox, Loading, LookupMeta, PartyBadge, Sources } from '../components/common'
+import { BackLink, ErrorBox, Loading, LookupMeta, PartyBadge, Sources } from '../components/common'
 import { daysUntil, formatDate } from './HomePage'
 
 function CandidateCard({ person }) {
@@ -24,7 +24,7 @@ export default function ElectionPage() {
 
   return (
     <main className="page">
-      <Link to={election ? `/?zip=${election.zip}` : '/'} className="back">← Back to elections</Link>
+      <BackLink fallback={election ? `/?zip=${election.zip}` : '/'}>← Back to elections</BackLink>
 
       {loading && <Loading title="Finding the candidates…"
         detail="Claude is searching ballots, the County Clerk and local news with Tavily. The first lookup for an election takes about 15 seconds." />}

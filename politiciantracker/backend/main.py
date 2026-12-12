@@ -1,4 +1,4 @@
-"""PoliticianTracker API.
+"""PoliticianTrackerATX API.
 
 Run from the repo root:
     uv run uvicorn main:app --reload --port 8000 --app-dir politiciantracker/backend
@@ -35,7 +35,7 @@ import lookups  # noqa: E402
 ZIPS_FILE = Path(__file__).parent / "data" / "austin_zips.geojson"
 
 db.init()
-app = FastAPI(title="PoliticianTracker API")
+app = FastAPI(title="PoliticianTrackerATX API")
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
@@ -110,3 +110,24 @@ def get_candidates(election_id: str, refresh: bool = False):
 @plain_errors
 def get_track_record(politician_id: str, refresh: bool = False):
     return lookups.track_record(politician_id, refresh)
+
+
+# ---------- serve the built React app (one process, one port, easy to put online) ----------
+# After `npm run build` in client/, this server also serves the web app, so a single
+# tunnel or host exposes everything. In development, Vite on :5173 is used instead.
+CLIENT_DIST = Path(__file__).parent.parent / "client" / "dist"
+
+if CLIENT_DIST.exists():
+    from fastapi.responses import FileResponse
+    from fastapi.staticfiles import StaticFiles
+
+    app.mount("/assets", StaticFiles(directory=CLIENT_DIST / "assets"), name="assets")
+
+    @app.get("/{path:path}", include_in_schema=False)
+    def spa(path: str):
+        if path.startswith("api/"):
+            raise HTTPException(404, "Not found")
+        file = (CLIENT_DIST / path).resolve()
+        if path and file.is_file() and CLIENT_DIST.resolve() in file.parents:
+            return FileResponse(file)
+        return FileResponse(CLIENT_DIST / "index.html")  # React Router handles the URL

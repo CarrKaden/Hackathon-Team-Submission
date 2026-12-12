@@ -1,4 +1,4 @@
-# PoliticianTracker
+# PoliticianTrackerATX
 
 Click an Austin zip code → see upcoming elections → click an election to see the candidates in each race → click a candidate to see a sourced track record (offices held, votes and actions, stated positions).
 

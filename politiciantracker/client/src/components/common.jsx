@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 
 export function hostname(url) {
   try { return new URL(url).hostname.replace(/^www\./, '') } catch { return url }
@@ -64,4 +64,21 @@ const PARTY_CLASS = { republican: 'rep', democratic: 'dem', democrat: 'dem' }
 export function PartyBadge({ party }) {
   const cls = PARTY_CLASS[party?.toLowerCase()] || (party?.toLowerCase() === 'nonpartisan' ? 'nonpartisan' : 'other')
   return <span className={`party ${cls}`}>{party || 'Unknown'}</span>
+}
+
+/** "Back" that returns to the page the user came from. Falls back to a fixed link when the page
+ *  was opened directly (shared link), since there is no in-app history then. */
+export function BackLink({ fallback, children }) {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const hasHistory = location.key !== 'default'
+  return (
+    <Link
+      to={fallback}
+      className="back"
+      onClick={(e) => { if (hasHistory) { e.preventDefault(); navigate(-1) } }}
+    >
+      {children}
+    </Link>
+  )
 }

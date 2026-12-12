@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ErrorBox, Loading } from '../components/common'
+import { BackLink, ErrorBox, Loading } from '../components/common'
 
 const KIND = {
   elections: { label: 'Elections', link: (key) => `/?zip=${key}` },
@@ -50,7 +50,7 @@ export default function DatabasePage() {
 
   return (
     <main className="page">
-      <Link to="/" className="back">← Back to the map</Link>
+      <BackLink fallback="/">← Back</BackLink>
 
       <header className="page-head">
         <h2>Database</h2>

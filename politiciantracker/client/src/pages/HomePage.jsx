@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { fetchZips, urls, useLookup } from '../api'
 import { ErrorBox, Loading, LookupMeta, Sources } from '../components/common'
@@ -93,18 +93,27 @@ export default function HomePage() {
   const zip = params.get('zip')
   const [zips, setZips] = useState(null)
   const [mapError, setMapError] = useState(null)
+  const panelRef = useRef(null)
 
   useEffect(() => {
     fetchZips().then(setZips).catch((e) => setMapError(`Could not load the map: ${e.message}`))
   }, [])
 
+  const onSelect = (z) => {
+    setParams({ zip: z })
+    // On phones the results sit below the map, so bring them into view.
+    if (window.matchMedia('(max-width: 800px)').matches) {
+      setTimeout(() => panelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50)
+    }
+  }
+
   return (
     <main className="layout">
       <section className="map-wrap">
         {mapError && <div className="map-error">{mapError}</div>}
-        <ZipMap zips={zips} selectedZip={zip} onSelect={(z) => setParams({ zip: z })} />
+        <ZipMap zips={zips} selectedZip={zip} onSelect={onSelect} />
       </section>
-      <section className="panel">
+      <section className="panel" ref={panelRef}>
         <ElectionsPanel zip={zip} />
       </section>
     </main>

@@ -16,7 +16,7 @@ function DbChip() {
   const saved = info ? Object.values(info.database.lookups).reduce((a, b) => a + b, 0) : null
   return (
     <Link to="/database" className="db-chip" title="Every answer is cached in this database">
-      🗄️ SQLite cache{saved !== null && ` · ${saved} saved`}
+      🗄️ SQLite cache{saved !== null && <span className="db-count"> · {saved} saved</span>}
     </Link>
   )
 }
@@ -37,7 +37,7 @@ function TopBar() {
   return (
     <header className="topbar">
       <Link to="/" className="brand">
-        <h1><span className="r">Politician</span><span className="b">Tracker</span></h1>
+        <h1><span className="r">Politician</span><span className="b">Tracker</span><span className="atx">ATX</span></h1>
       </Link>
       <span className="tagline">Austin elections, candidates and track records</span>
       <DbChip />

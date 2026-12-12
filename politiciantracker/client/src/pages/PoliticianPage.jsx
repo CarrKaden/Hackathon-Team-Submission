@@ -1,20 +1,15 @@
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { urls, useLookup } from '../api'
-import { ErrorBox, Loading, LookupMeta, PartyBadge, Sources } from '../components/common'
+import { BackLink, ErrorBox, Loading, LookupMeta, PartyBadge, Sources } from '../components/common'
 
 export default function PoliticianPage() {
   const { id } = useParams()
-  const navigate = useNavigate()
   const { data, loading, error, refresh } = useLookup(urls.trackRecord(id))
   const person = data?.politician
 
   return (
     <main className="page">
-      {person ? (
-        <Link to={`/election/${person.election_id}`} className="back">← Back to candidates</Link>
-      ) : (
-        <button className="link back" onClick={() => navigate(-1)}>← Back</button>
-      )}
+      <BackLink fallback={person ? `/election/${person.election_id}` : '/'}>← Back to candidates</BackLink>
 
       {loading && <Loading title="Building the track record…"
         detail="Claude is reading council votes, campaign pages and news with Tavily. The first lookup for a candidate takes about 20–30 seconds." />}

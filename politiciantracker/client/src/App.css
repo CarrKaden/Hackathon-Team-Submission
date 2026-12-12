@@ -22,11 +22,6 @@
 .map-wrap, .map { height: 100%; min-height: 360px; }
 .panel { overflow-y: auto; padding: 20px; border-left: 1px solid #2c3a52; }
 
-@media (max-width: 800px) {
-  .layout { grid-template-columns: 1fr; grid-template-rows: 50vh auto; }
-  .panel { border-left: 0; border-top: 1px solid #2c3a52; }
-  .zip-form { margin-left: 0; }
-}
 
 .empty { text-align: center; color: #9ca3af; margin-top: 60px; }
 .empty h2 { color: #f3f4f6; }
@@ -120,9 +115,6 @@ button.link.back { font-size: 14px; text-decoration: none; }
 .position p { margin: 0 0 8px; color: #d1d5db; line-height: 1.45; font-size: 14px; }
 .disclaimer { margin-top: 16px; }
 
-@media (max-width: 800px) {
-  .record th:nth-child(4), .record td:nth-child(4) { display: none; }
-}
 
 /* ---------- cache and database ---------- */
 .db-chip {
@@ -150,5 +142,66 @@ button.link.back { font-size: 14px; text-decoration: none; }
 .stat b { display: block; font-size: 28px; }
 .stat span { font-size: 13px; color: #9ca3af; }
 .calls li { justify-content: space-between; flex-wrap: nowrap; word-break: break-all; border-bottom: 1px solid #1f2a3d; font-size: 14px; color: #d1d5db; }
-@media (max-width: 800px) { .stats { grid-template-columns: repeat(2, 1fr); } }
 
+
+/* ---------- phones and small tablets ---------- */
+@media (max-width: 800px) {
+  /* Let the whole page scroll normally instead of scrolling inside fixed boxes. */
+  html, body, #root, .app { height: auto; min-height: 100%; }
+  .layout { display: block; }
+  .page, .panel { overflow: visible; }
+
+  /* Compact header: brand + database chip on one row, full-width search below. */
+  .topbar { gap: 10px 12px; padding: 10px 14px; }
+  .topbar h1 { font-size: 22px; }
+  .tagline { display: none; }
+  .db-chip { margin-left: auto; font-size: 12px; padding: 3px 9px; }
+  .zip-form { margin-left: 0; width: 100%; }
+  .zip-form input { flex: 1; width: auto; min-width: 0; font-size: 16px; } /* 16px stops iOS zooming in on focus */
+  .zip-form button { padding: 9px 16px; }
+  .form-error { width: 100%; }
+
+  /* Map on top, results below. */
+  .map-wrap, .map { height: 52vh; min-height: 300px; }
+  .panel { border-left: 0; border-top: 1px solid #2c3a52; padding: 16px 14px 28px; scroll-margin-top: 8px; }
+  .page { padding: 16px 14px 32px; }
+  .empty { margin-top: 28px; }
+
+  .page-head h2 { font-size: 24px; }
+  .results-head h2 { font-size: 21px; }
+  .card { padding: 14px; }
+  .card h3 { font-size: 17px; }
+  .race h3 { font-size: 17px; }
+  .candidates, .positions { grid-template-columns: 1fr; }
+  .back { padding: 6px 0; } /* bigger tap target */
+
+  /* Track record table becomes stacked cards, and keeps its sources. */
+  .record, .record tbody { display: block; }
+  .record thead { display: none; }
+  .record tr {
+    display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline;
+    background: #1b2536; border: 1px solid #2c3a52; border-radius: 12px; padding: 12px 14px; margin-bottom: 10px;
+  }
+  .record td { display: block; padding: 0; border: 0; }
+  .record td:nth-child(1) { color: #9ca3af; font-size: 13px; }
+  .record td:nth-child(2) br { display: none; }
+  .record td:nth-child(2) .tag { margin: 0 0 0 6px; }
+  .record td:nth-child(3), .record td:nth-child(4) { grid-column: 1 / -1; }
+  .record td:nth-child(3) { margin-top: 4px; }
+
+  /* Database page */
+  .stats { grid-template-columns: repeat(2, 1fr); }
+  .db-current { gap: 14px 24px; padding: 14px; }
+  .db-current code { font-size: 12px; word-break: break-all; }
+  .db-current button { margin-left: 0; }
+  .calls li { flex-direction: column; gap: 2px; }
+  .meta { gap: 6px 10px; }
+}
+
+@media (max-width: 380px) {
+  .db-count { display: none; }
+}
+
+/* "ATX" after the brand name */
+.topbar .atx { color: #f3f4f6; margin-left: 4px; font-size: 0.62em; font-weight: 800; letter-spacing: 1px;
+  background: #ffffff14; border: 1px solid #ffffff33; border-radius: 6px; padding: 1px 6px; vertical-align: 4px; }
