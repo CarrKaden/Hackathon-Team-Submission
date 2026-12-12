@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#e8572a">
+<meta name="theme-color" content="#c2410c">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Truck Scout">
@@ -11,123 +11,346 @@
 <title>Truck Scout</title>
 <style>
   :root {
-    --bg: #f3efe7; --phone: #ffffff; --ink: #1d1b18; --muted: #6f6a62;
-    --me: #e8572a; --me-ink: #ffffff; --bot: #efece6; --line: #e2ddd3;
+    color-scheme: light dark;
+    --bg: #f3efe7; --phone: #fffdf9; --card: #ffffff; --ink: #1d1b18; --muted: #67625a;
+    --brand: #c2410c; --brand-ink: #ffffff; --link: #b03a0a; --bot: #f1ede5; --line: #e2ddd3;
+    --ok: #17663a; --ok-bg: #e0f2e6; --ask: #7a4b00; --ask-bg: #fdefc8; --no: #a11a1a; --no-bg: #fbe3e1;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #141311; --phone: #1e1c1a; --ink: #f1ede6; --muted: #a39d93;
-            --bot: #2b2926; --line: #34312d; }
+    :root { --bg: #141311; --phone: #1b1917; --card: #24211e; --ink: #f1ede6; --muted: #aaa398;
+            --link: #ff9a6b; --bot: #2b2825; --line: #3a3631;
+            --ok: #8fdcae; --ok-bg: #173524; --ask: #f5cf78; --ask-bg: #3b2e10; --no: #ffaea8; --no-bg: #431d1b; }
   }
   * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
   body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
-         font: 15px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+         font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
          display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .phone { width: 100%; max-width: 420px; height: min(860px, calc(100vh - 32px));
-           background: var(--phone); border-radius: 28px; display: flex; flex-direction: column;
-           box-shadow: 0 20px 60px rgba(0,0,0,.18); overflow: hidden; border: 1px solid var(--line); }
-  header { padding: 18px 20px 14px; border-bottom: 1px solid var(--line); }
-  header h1 { margin: 0; font-size: 17px; }
-  header p { margin: 2px 0 0; color: var(--muted); font-size: 13px; }
-  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-  .msg { max-width: 85%; padding: 9px 13px; border-radius: 18px; white-space: pre-wrap; word-wrap: break-word; }
-  .me { align-self: flex-end; background: var(--me); color: var(--me-ink); border-bottom-right-radius: 6px; }
-  .bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 6px; }
-  .bot a { color: var(--me); }
-  .meta { align-self: flex-start; font-size: 12px; color: var(--muted); margin-top: -4px; padding-left: 6px; }
-  .typing { color: var(--muted); font-style: italic; }
-  .chips { display: flex; gap: 8px; padding: 0 16px 10px; flex-wrap: wrap; }
-  .chips button { border: 1px solid var(--line); background: transparent; color: var(--ink);
-                  border-radius: 999px; padding: 6px 11px; font-size: 13px; cursor: pointer; }
-  form { display: flex; gap: 8px; padding: 12px 14px 16px; border-top: 1px solid var(--line); }
-  input { flex: 1; border: 1px solid var(--line); border-radius: 999px; padding: 10px 14px;
-          font: inherit; background: var(--phone); color: var(--ink); }
-  form button { border: 0; border-radius: 999px; background: var(--me); color: #fff;
-                padding: 0 16px; font-weight: 600; cursor: pointer; }
+  button, input { font: inherit; color: inherit; }
+  button { cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
-  /* On a real phone: fill the screen like a native messaging app */
+  :focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+  a { color: var(--link); }
+  .phone { width: 100%; max-width: 440px; height: min(900px, calc(100vh - 32px)); background: var(--phone);
+           border-radius: 28px; display: flex; flex-direction: column; overflow: hidden;
+           border: 1px solid var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.18); }
+
+  header { display: flex; align-items: center; gap: 8px; padding: 14px 16px; background: var(--brand); color: var(--brand-ink); }
+  header div { flex: 1; min-width: 0; }
+  h1 { margin: 0; font-size: 18px; line-height: 1.25; }
+  header p { margin: 0; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  header button { min-height: 44px; padding: 0 12px; border-radius: 12px; border: 1px solid rgba(255,255,255,.55);
+                  background: transparent; font-size: 14px; font-weight: 600; }
+  header :focus-visible { outline-color: #fff; }
+
+  #log { flex: 1; overflow-y: auto; padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+  #log > * { flex-shrink: 0; scroll-margin: 16px; }
+  .welcome h2 { margin: 8px 0 4px; font-size: 24px; line-height: 1.2; text-wrap: balance; }
+  .welcome p { margin: 0 0 16px; color: var(--muted); }
+  .starters { display: grid; gap: 10px; }
+  .starters button { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 10px 14px; text-align: left;
+                     border: 1px solid var(--line); border-radius: 16px; background: var(--card); font-weight: 600; }
+  .starters button:first-child { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .starters svg { flex: none; width: 24px; height: 24px; }
+
+  .msg { max-width: 88%; padding: 10px 14px; border-radius: 18px; white-space: pre-wrap; overflow-wrap: anywhere; }
+  .me { align-self: flex-end; background: var(--brand); color: var(--brand-ink); border-bottom-right-radius: 6px; }
+  .bot { align-self: flex-start; background: var(--bot); border-bottom-left-radius: 6px; }
+
+  .progress { border: 1px solid var(--line); border-radius: 16px; background: var(--card); padding: 12px 14px; }
+  .progress ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  .progress li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+  .progress li span:nth-child(2) { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .progress .n { color: var(--muted); font-size: 14px; white-space: nowrap; }
+  .dot { flex: none; width: 18px; height: 18px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--link);
+         animation: spin .8s linear infinite; }
+  .done .dot { animation: none; border: 0; background: var(--ok) center/12px no-repeat
+         url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.5 5 9.5 10 3' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E"); }
+  .failed .dot { animation: none; border-color: var(--no); }
+  @keyframes spin { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) { .dot { animation: none; } }
+
+  .answer { display: grid; gap: 12px; }
+  .headline { margin: 0; font-size: 20px; line-height: 1.3; text-wrap: balance; }
+  .alert { display: flex; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--ask-bg); color: var(--ask); font-size: 15px; }
+  .alert svg { flex: none; width: 22px; height: 22px; }
+  .alert a { color: inherit; }
+  .spot { border: 1px solid var(--line); border-radius: 18px; background: var(--card); padding: 14px; }
+  .spot h3 { margin: 0; font-size: 18px; line-height: 1.25; }
+  .when { margin: 2px 0 0; color: var(--muted); }
+  .spot > p { margin: 10px 0 0; }
+  .access { margin-top: 10px; padding: 10px 12px; border-radius: 12px; font-size: 15px; }
+  .access strong { display: flex; align-items: center; gap: 6px; font-size: 16px; }
+  .access svg { width: 20px; height: 20px; }
+  .confirmed { background: var(--ok-bg); color: var(--ok); }
+  .ask_first { background: var(--ask-bg); color: var(--ask); }
+  .not_allowed { background: var(--no-bg); color: var(--no); }
+  .access a { color: inherit; }
+  .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .actions a { flex: 1; min-width: 120px; min-height: 48px; display: grid; place-items: center; padding: 8px 12px; border-radius: 12px;
+               border: 1px solid var(--line); color: var(--ink); text-align: center; text-decoration: none; font-weight: 600; }
+  .actions a:first-child { background: var(--brand); border-color: var(--brand); color: var(--brand-ink); }
+  .src { font-size: 14px; color: var(--muted); }
+  .src a { display: inline-block; padding: 4px 0; margin-right: 10px; }
+  .tip { padding: 12px 14px; border-radius: 14px; background: var(--bot); }
+  .meta { font-size: 13px; color: var(--muted); }
+  .saved { padding: 10px 12px; border-radius: 12px; border: 2px dashed var(--ask); color: var(--ask); font-weight: 600; font-size: 15px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chips button { min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--card); font-size: 15px; text-align: left; }
+
+  form { display: flex; gap: 8px; padding: 10px 12px 14px; border-top: 1px solid var(--line); }
+  input { flex: 1; min-width: 0; min-height: 48px; border: 1px solid var(--line); border-radius: 24px; padding: 0 16px; background: var(--card); }
+  form button { min-height: 48px; border: 0; border-radius: 24px; background: var(--brand); color: var(--brand-ink); padding: 0 18px; font-weight: 600; }
+  /* On a real phone: fill the screen like a native app */
   @media (max-width: 500px) {
     body { padding: 0; align-items: stretch; }
     .phone { max-width: none; height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
-    header { padding-top: calc(14px + env(safe-area-inset-top)); }
-    form { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
-    input { font-size: 16px; } /* stops iOS from zooming in on focus */
+    header { padding-top: calc(12px + env(safe-area-inset-top)); }
+    form { padding-bottom: calc(10px + env(safe-area-inset-bottom)); }
   }
 </style>
 </head>
 <body>
 <div class="phone">
   <header>
-    <h1 id="truck">Truck Scout</h1>
-    <p>Your food truck's business partner · live Austin data</p>
+    <div><h1>Truck Scout</h1><p id="truck"></p></div>
+    <button id="new" type="button" hidden></button>
+    <button id="lang" type="button"></button>
   </header>
-  <div id="log"></div>
-  <div class="chips" id="chips">
-    <button>Where should I park this weekend?</button>
-    <button>oye where should I park mañana? va a hacer frío?</button>
-    <button>Any road closures I should know about?</button>
-  </div>
+  <main id="log" aria-live="polite"></main>
   <form id="form">
-    <input id="input" placeholder="Text your assistant…" autocomplete="off">
-    <button id="send">Send</button>
+    <input id="input" autocomplete="off" enterkeyhint="send">
+    <button id="send"></button>
   </form>
 </div>
 <script>
-const log = document.getElementById('log');
-const input = document.getElementById('input');
-const send = document.getElementById('send');
-const history = [];
+const T = {
+  en: {
+    hello: 'Where are you parking next?', intro: 'I check live Austin events, weather, road closures and vendor rules. Ask in English or Spanish.',
+    starters: ['Where should I park this weekend?', 'Where should I park tomorrow?', 'Any road closures I should know about?'],
+    placeholder: 'Ask about a spot or permit…', inputLabel: 'Your question', send: 'Send', fresh: 'New', other: 'Español',
+    events: 'Austin events', road_closures: 'Road closures', weather: 'Weather', food_truck_events: 'Food truck events',
+    access: 'Can trucks park at', rules: 'City vendor rules', search: 'Searching', read: 'Reading the source', thinking: 'Picking what fits your truck',
+    start: 'Reading your question', found: n => n + ' found', failed: 'no answer',
+    confirmed: 'Trucks confirmed', ask_first: 'Ask first', not_allowed: 'Not allowed', proof: 'See proof',
+    directions: 'Directions', call: 'Call', email: 'Email', site: 'Contact page', risk: 'Watch out:', sources: 'Sources:', tip: 'Prep tip:', source: 'Source',
+    stats: (s, c) => `Live answer in ${s}s · ${c} Tavily credits`,
+    error: 'I couldn’t get a live answer. Check the connection and try again.', retry: 'Try again', useSaved: 'Show a saved answer',
+    saved: d => `Saved answer from ${d}. Not live.`,
+  },
+  es: {
+    hello: '¿Dónde te estacionas hoy?', intro: 'Reviso eventos, clima, cierres de calles y reglas para vendedores en Austin, en vivo. Pregunta en español o inglés.',
+    starters: ['¿Dónde me estaciono este fin de semana?', '¿Dónde me estaciono mañana?', '¿Hay cierres de calles que deba saber?'],
+    placeholder: 'Pregunta lo que sea…', inputLabel: 'Tu pregunta', send: 'Enviar', fresh: 'Nuevo', other: 'English',
+    events: 'Eventos en Austin', road_closures: 'Cierres de calles', weather: 'Clima', food_truck_events: 'Eventos de food trucks',
+    access: '¿Se permiten trucks en', rules: 'Reglas de la ciudad', search: 'Buscando', read: 'Leyendo la fuente', thinking: 'Eligiendo lo mejor para tu truck',
+    start: 'Leyendo tu pregunta', found: n => n + (n === 1 ? ' resultado' : ' resultados'), failed: 'sin respuesta',
+    confirmed: 'Trucks confirmados', ask_first: 'Pregunta primero', not_allowed: 'No permitido', proof: 'Ver prueba',
+    directions: 'Cómo llegar', call: 'Llamar', email: 'Correo', site: 'Contacto', risk: 'Ojo:', sources: 'Fuentes:', tip: 'Consejo:', source: 'Fuente',
+    stats: (s, c) => `Respuesta en vivo en ${s}s · ${c} créditos de Tavily`,
+    error: 'No pude obtener una respuesta en vivo. Revisa la conexión e intenta de nuevo.', retry: 'Intentar de nuevo', useSaved: 'Ver una respuesta guardada',
+    saved: d => `Respuesta guardada del ${d}. No es en vivo.`,
+  },
+};
+const ICONS = {
+  pin: 'M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.500C5 14.800 12 21 12 21Zm0-9a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5Z',
+  day: 'M5 6h14v14H5zM5 10.500h14M9 3.500v4M15 3.500v4',
+  closure: 'M12 4 2.500 20h19L12 4ZM12 10v4.500M12 17v.5',
+  weather: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8ZM12 2.500v2.500M12 19v2.500M2.500 12H5M19 12h2.500M5.300 5.300 7 7M17 17l1.700 1.700M5.300 18.700 7 17M17 7l1.700-1.700',
+  confirmed: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12.500l3 3 5-6',
+  ask_first: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM9.500 9.500a2.500 2.500 0 1 1 3.500 2.300c-.7.300-1 .8-1 1.700M12 16.500v.5',
+  not_allowed: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM6 6l12 12',
+};
+const $ = id => document.getElementById(id);
+const log = $('log'), input = $('input');
+let lang = (navigator.language || 'en').startsWith('es') ? 'es' : 'en';
+let history = [], busy = false;
+let chatId = 0;  // goes up on "New", so a late answer can't land in the next chat
 
-fetch('/api/profile').then(r => r.json()).then(p => {
-  document.getElementById('truck').textContent = p.name + ' · Truck Scout';
-}).catch(() => {});
+// Everything from the web or the model goes in as text or a checked http link, never as HTML.
+function el(tag, cls, ...kids) {
+  const node = document.createElement(tag);
+  if (cls) node.className = cls;
+  node.append(...kids.filter(k => k !== '' && k != null));
+  return node;
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  const path = document.createElementNS(svg.namespaceURI, 'path');
+  for (const [k, v] of Object.entries({ viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': 2,
+    'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) svg.setAttribute(k, v);
+  path.setAttribute('d', ICONS[name]);
+  svg.append(path);
+  return svg;
+}
+function link(url, text) {
+  const a = el('a', '', text);
+  a.href = /^(https?:|tel:|mailto:)/.test(url) ? url : '#';
+  a.target = '_blank'; a.rel = 'noopener';
+  return a;
+}
+function button(text, onclick, ...before) {
+  const b = el('button', '', ...before, text);
+  b.type = 'button'; b.onclick = onclick;
+  return b;
+}
+const site = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; } };
 
-function escapeHtml(s) {
-  return s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function richText(text) {  // links and **bold** for normal text replies
+  const out = document.createDocumentFragment();
+  const re = /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)|\*\*([^*]+)\*\*|(https?:\/\/[^\s)<]*[^\s)<.,;:])/g;
+  let at = 0;
+  for (const m of text.matchAll(re)) {
+    out.append(text.slice(at, m.index));
+    out.append(m[3] ? el('strong', '', richText(m[3])) : link(m[2] || m[4], m[1] || site(m[4])));
+    at = m.index + m[0].length;
+  }
+  out.append(text.slice(at));
+  return out;
 }
-function render(text) {
-  // escape, then light markdown: links, bold
-  let html = escapeHtml(text);
-  html = html.replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
-  html = html.replace(/(^|[\s(])(https?:\/\/[^\s)<]+)/g, '$1<a href="$2" target="_blank" rel="noopener">link</a>');
-  html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-  return html;
+
+function contactLink(c, t) {
+  if (!c) return null;
+  if (c.startsWith('http')) return link(c, t.site);
+  if (c.includes('@')) return link('mailto:' + c, t.email);
+  return link('tel:' + c.replace(/[^\d+]/g, ''), `${t.call} ${c}`);
 }
-function add(cls, text, isHtml) {
-  const el = document.createElement('div');
-  el.className = cls;
-  if (isHtml) el.innerHTML = text; else el.textContent = text;
-  log.appendChild(el);
-  log.scrollTop = log.scrollHeight;
-  return el;
+function spotCard(s, n, t) {
+  const access = el('div', 'access ' + s.access, el('strong', '', icon(s.access), t[s.access]), s.access_note || '');
+  if (s.access_source) access.append(' ', link(s.access_source, t.proof));
+  const card = el('article', 'spot', el('h3', '', `${n}. ${s.name}`), el('p', 'when', [s.when, s.address].filter(Boolean).join(' · ')),
+                  access, el('p', '', s.why));
+  if (s.risk) card.append(el('p', '', el('strong', '', t.risk), ' ' + s.risk));
+  const place = /\d/.test(s.address || '') ? s.address : `${s.name} ${s.address || ''}`;
+  const where = /austin/i.test(place) ? place : place + ', Austin, TX';
+  const maps = 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(where);
+  card.append(el('div', 'actions', link(maps, t.directions), contactLink(s.contact, t)));
+  if (s.sources.length) card.append(el('p', 'src', t.sources + ' ', ...s.sources.map(u => link(u, site(u)))));
+  return card;
+}
+function chips(questions) { return el('div', 'chips', ...questions.map(q => button(q, () => ask(q)))); }
+
+function showAnswer(data, saved) {
+  const c = data.cards, t = T[c ? c.language : lang];
+  const box = el('section', 'answer');
+  if (saved) {
+    const when = new Date(saved).toLocaleString(c.language, { weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'America/Chicago' });
+    box.append(el('div', 'saved', t.saved(when)));
+  }
+  if (c) {
+    box.lang = c.language;
+    box.append(el('h2', 'headline', c.headline));
+    for (const a of c.alerts) box.append(el('div', 'alert', icon(a.kind === 'closure' ? 'closure' : 'weather'), el('span', '', a.text + ' ', link(a.source, t.source))));
+    c.spots.forEach((s, i) => box.append(spotCard(s, i + 1, t)));
+    if (c.prep_tip) box.append(el('div', 'tip', el('strong', '', t.tip), ' ' + c.prep_tip));
+  } else {
+    box.append(el('div', 'msg bot', richText(data.reply)));
+  }
+  if (!saved && data.stats) box.append(el('div', 'meta', t.stats(data.stats.seconds, data.stats.tavily_credits)));
+  if (c && c.followups.length) box.append(chips(c.followups));
+  log.append(box);
+  box.scrollIntoView({ block: 'start' });
+  history.push({ role: 'assistant', content: data.reply });
+}
+
+function progressBox() {
+  const t = T[lang], list = el('ul'), box = el('div', 'progress', list), rows = {};
+  box.set = e => {
+    // A new step means the app has moved on from reading or thinking.
+    for (const [id, r] of Object.entries(rows)) if (/^(start|think)/.test(id) && id !== e.id) r.className = 'done';
+    let row = rows[e.id];
+    if (!row) {
+      const name = (t[e.label] || e.label) + (e.detail ? ' ' + e.detail : '') + (e.label === 'access' ? '?' : '');
+      row = rows[e.id] = el('li', '', el('span', 'dot'), el('span', '', name), el('span', 'n'));
+      list.append(row);
+    }
+    row.className = e.status;
+    if (e.status === 'done') row.lastChild.textContent = t.found(e.count);
+    if (e.status === 'failed') row.lastChild.textContent = t.failed;
+    log.scrollTop = log.scrollHeight;
+  };
+  box.set({ id: 'start', label: 'start', status: 'running' });
+  return box;
 }
 
 async function ask(text) {
-  if (!text.trim()) return;
-  document.getElementById('chips').style.display = 'none';
-  add('msg me', text);
+  text = text.trim();
+  if (!text || busy) return;
+  const id = chatId;
+  setBusy(true);
+  if (!history.length) log.replaceChildren();
+  log.querySelectorAll('.chips').forEach(c => c.remove());
+  log.append(el('div', 'msg me', text));
   history.push({ role: 'user', content: text });
-  input.value = ''; send.disabled = true;
-  const typing = add('msg bot typing', 'Checking live Austin data…');
+  input.value = '';
+  const progress = progressBox();
+  log.append(progress);
+  log.scrollTop = log.scrollHeight;
+  let answer = null;
   try {
-    const res = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                                           body: JSON.stringify({ history }) });
-    const data = await res.json();
-    typing.remove();
-    if (data.error) { add('msg bot', 'Error: ' + data.error); history.pop(); return; }
-    add('msg bot', render(data.reply), true);
-    const bits = [];
-    if (data.tools && data.tools.length) bits.push('Used: ' + [...new Set(data.tools)].join(', '));
-    if (data.stats) bits.push(data.stats.seconds + 's · ' + data.stats.tavily_credits + ' Tavily credits');
-    if (bits.length) add('meta', bits.join(' · '));
-    history.push({ role: 'assistant', content: data.reply });
-  } catch (e) {
-    typing.remove(); add('msg bot', 'Could not reach the server.'); history.pop();
-  } finally { send.disabled = false; input.focus(); }
+    const res = await fetch('/api/chat/stream', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ history }) });
+    if (!res.ok) throw new Error(res.status);
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    for (let buffer = '';;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      const lines = (buffer + value).split('\n');
+      buffer = lines.pop();
+      for (const line of lines) {
+        const event = JSON.parse(line);
+        if (event.type === 'step') progress.set(event);
+        if (event.type === 'answer') answer = event;
+        if (event.type === 'error') throw new Error(event.error);
+      }
+    }
+    if (!answer) throw new Error('The connection closed early');
+  } catch (e) { console.error(e); answer = null; }
+  if (id !== chatId) return;
+  progress.remove();
+  setBusy(false);
+  if (answer) showAnswer(answer); else await showError(text);
 }
 
-document.getElementById('form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
-document.querySelectorAll('#chips button').forEach(b => b.addEventListener('click', () => ask(b.textContent)));
-add('msg bot', "Hey! I'm your truck's assistant. Ask me where to park, what's happening this weekend, or about closures. English o español.");
+async function showError(question) {
+  const t = T[lang];
+  history.pop();
+  const actions = chips([]);
+  actions.append(button(t.retry, () => { box.remove(); ask(question); }));
+  const backup = saved[lang];
+  if (backup) actions.append(button(t.useSaved, () => { box.remove(); showSaved(backup); }));
+  const box = el('div', 'answer', el('div', 'msg bot', t.error), actions);
+  log.append(box);
+  box.scrollIntoView({ block: 'end' });
+}
+function showSaved(backup) {
+  log.append(el('div', 'msg me', backup.question));
+  history.push({ role: 'user', content: backup.question });
+  showAnswer(backup, backup.saved_at);
+}
+
+function setBusy(on) { busy = on; $('send').disabled = on; $('new').hidden = !history.length && !on; }
+function welcome() {
+  const t = T[lang];
+  log.replaceChildren(el('section', 'welcome', el('h2', '', t.hello), el('p', '', t.intro),
+    el('div', 'starters', ...t.starters.map((q, i) => button(q, () => ask(q), icon(['pin', 'day', 'closure'][i]))))));
+}
+function setLang(next) {
+  lang = next;
+  const t = T[lang];
+  document.documentElement.lang = lang;
+  $('lang').textContent = t.other; $('lang').lang = lang === 'en' ? 'es' : 'en';
+  $('new').textContent = t.fresh; $('send').textContent = t.send;
+  input.placeholder = t.placeholder; input.setAttribute('aria-label', t.inputLabel);
+  if (!history.length) welcome();
+}
+
+let saved = {};  // loaded up front, so the backup still works if the connection drops later
+fetch('/api/saved').then(r => r.json()).then(s => { saved = s; if (location.hash === '#saved' && s[lang]) { log.replaceChildren(); showSaved(s[lang]); setBusy(false); } }).catch(() => {});
+fetch('/api/profile').then(r => r.json()).then(p => { $('truck').textContent = p.name; }).catch(() => {});
+$('form').addEventListener('submit', e => { e.preventDefault(); ask(input.value); });
+$('lang').onclick = () => setLang(lang === 'en' ? 'es' : 'en');
+$('new').onclick = () => { chatId++; history = []; setBusy(false); welcome(); };
+setLang(lang);
 </script>
 </body>
 </html>

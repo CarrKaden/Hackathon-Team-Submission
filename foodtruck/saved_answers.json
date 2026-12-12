@@ -1,0 +1,175 @@
+{
+  "en": {
+    "saved_at": "2026-12-12T14:35-06:00",
+    "question": "Where should I park this weekend?",
+    "reply": "Village of Lights tonight is the only spot with confirmed trucks; call first.\n\n1. Village of Lights, Community First! Village (Sat Dec 12, 5:30-9 PM) [Trucks confirmed]\n   9301 Hog Eye Rd, Austin, TX\n   Free family event with a holiday market and food trucks. Warm evening should help the crowd. About 10 miles out.\n   Tacos & quesadillas truck already listed. Parking is off site with shuttle.\n   Event lists food trucks this year. Lineup looks set, so call to ask about a spot tonight.\n   512-328-7299\n   https://mlf.org/village-of-lights\n   https://www.exploreatx.us/p/village-of-lights-community-first-2026\n\n2. Markets for Makers Holiday Market, Fair Market (Sun Dec 13, 11 AM-5 PM) [Ask first]\n   1100 E 5th St, Austin, TX 78702\n   Ticketed market with 100+ makers in East Austin, near home base. Shoppers will want lunch.\n   No food truck evidence found. Sunday front may drop temps and shrink the crowd.\n   Sources don't mention food trucks. Email the venue to ask if outside trucks are allowed.\n   events@fairmarketaustin.com\n   https://www.marketsformakers.com/austin-fair-market\n   https://www.fairmarketaustin.com/info\n\n3. Armadillo Christmas Bazaar, Palmer Events Center (Sat 11 AM-9:30 PM; Sun 11 AM-8 PM) [Ask first]\n   900 Barton Springs Rd, Austin, TX 78704\n   Big holiday shopping crowd with live music, within drive range.\n   Has its own food vendors inside (Shawarma Point, café). Truck access unclear.\n   Food page lists in-house vendors only. Contact the show office before you go.\n   info@armadillobazaar.com\n   https://armadillobazaar.com/info/food-drink\n   https://www.austintexas.org/austin-insider-blog/blog/post/austin-event-guide\n\n! Sat is unusually warm (highs 75-80). Strong cold front Sunday evening brings much colder weather. https://www.facebook.com/NWSSanAntonio/posts/saturday-december-12-will-be-unusually-warm-for-mid-december-but-a-strong-front-/1625751006261750\n! Pleasant Valley Road fully closed at Longhorn Dam Dec 12-13. Plan a different route. https://www.austintexas.gov/water/news/austin-water-announces-planned-maintenance-and-road-closure-longhorn-dam\n\nBring about 25% more al pastor and horchata for the warm Saturday. Sunday, lean on hot brisket barbacoa tacos if it turns cold.",
+    "cards": {
+      "language": "en",
+      "headline": "Village of Lights tonight is the only spot with confirmed trucks; call first.",
+      "spots": [
+        {
+          "name": "Village of Lights, Community First! Village",
+          "address": "9301 Hog Eye Rd, Austin, TX",
+          "when": "Sat Dec 12, 5:30-9 PM",
+          "why": "Free family event with a holiday market and food trucks. Warm evening should help the crowd. About 10 miles out.",
+          "risk": "Tacos & quesadillas truck already listed. Parking is off site with shuttle.",
+          "access": "confirmed",
+          "access_note": "Event lists food trucks this year. Lineup looks set, so call to ask about a spot tonight.",
+          "access_source": "https://mlf.org/village-of-lights",
+          "contact": "512-328-7299",
+          "sources": [
+            "https://mlf.org/village-of-lights",
+            "https://www.exploreatx.us/p/village-of-lights-community-first-2026"
+          ]
+        },
+        {
+          "name": "Markets for Makers Holiday Market, Fair Market",
+          "address": "1100 E 5th St, Austin, TX 78702",
+          "when": "Sun Dec 13, 11 AM-5 PM",
+          "why": "Ticketed market with 100+ makers in East Austin, near home base. Shoppers will want lunch.",
+          "risk": "No food truck evidence found. Sunday front may drop temps and shrink the crowd.",
+          "access": "ask_first",
+          "access_note": "Sources don't mention food trucks. Email the venue to ask if outside trucks are allowed.",
+          "access_source": "",
+          "contact": "events@fairmarketaustin.com",
+          "sources": [
+            "https://www.marketsformakers.com/austin-fair-market",
+            "https://www.fairmarketaustin.com/info"
+          ]
+        },
+        {
+          "name": "Armadillo Christmas Bazaar, Palmer Events Center",
+          "address": "900 Barton Springs Rd, Austin, TX 78704",
+          "when": "Sat 11 AM-9:30 PM; Sun 11 AM-8 PM",
+          "why": "Big holiday shopping crowd with live music, within drive range.",
+          "risk": "Has its own food vendors inside (Shawarma Point, café). Truck access unclear.",
+          "access": "ask_first",
+          "access_note": "Food page lists in-house vendors only. Contact the show office before you go.",
+          "access_source": "",
+          "contact": "info@armadillobazaar.com",
+          "sources": [
+            "https://armadillobazaar.com/info/food-drink",
+            "https://www.austintexas.org/austin-insider-blog/blog/post/austin-event-guide"
+          ]
+        }
+      ],
+      "alerts": [
+        {
+          "kind": "weather",
+          "text": "Sat is unusually warm (highs 75-80). Strong cold front Sunday evening brings much colder weather.",
+          "source": "https://www.facebook.com/NWSSanAntonio/posts/saturday-december-12-will-be-unusually-warm-for-mid-december-but-a-strong-front-/1625751006261750"
+        },
+        {
+          "kind": "closure",
+          "text": "Pleasant Valley Road fully closed at Longhorn Dam Dec 12-13. Plan a different route.",
+          "source": "https://www.austintexas.gov/water/news/austin-water-announces-planned-maintenance-and-road-closure-longhorn-dam"
+        }
+      ],
+      "prep_tip": "Bring about 25% more al pastor and horchata for the warm Saturday. Sunday, lean on hot brisket barbacoa tacos if it turns cold.",
+      "followups": [
+        "Call script for Village of Lights",
+        "Any Sunday spots near East Austin?",
+        "Heat or cold plan for Sunday?"
+      ]
+    },
+    "tools": [
+      "scout_parking_spots",
+      "check_vendor_access",
+      "show_spot_cards"
+    ],
+    "stats": {
+      "seconds": 13.1,
+      "tavily_credits": 15,
+      "claude_input_tokens": 29551,
+      "claude_cached_tokens": 12231,
+      "claude_output_tokens": 1885
+    }
+  },
+  "es": {
+    "saved_at": "2026-12-12T14:35-06:00",
+    "question": "¿Dónde me estaciono este fin de semana?",
+    "reply": "Village of Lights esta noche: camiones confirmados, pero ya hay otro de tacos.\n\n1. Village of Lights (Community First! Village) (Sáb 12 dic, 5:30-9 PM (última noche)) [Trucks confirmados]\n   9301 Hog Eye Rd, Austin, TX\n   Evento gratis familiar con luces y mercado; hay camiones de comida y la gente cena ahí.\n   Jag's Grill and Chill ya vende tacos; estacionamiento de público es fuera con shuttle.\n   La página lista camiones este año. Llama hoy mismo para ver si aceptan uno más.\n   512-328-7299\n   https://mlf.org/village-of-lights\n   https://www.exploreatx.us/p/village-of-lights-community-first-2026\n\n2. Markets for Makers – Austin Holiday Market (Sáb hasta 5 PM y Dom 11 AM-5 PM) [Pregunta primero]\n   1100 E 5th St, Austin, TX 78702\n   Cerca de tu base en el Este, 100+ vendedores y compradores con boleto; encaja con elote y horchata.\n   No vi camiones en la lista; el lugar no tiene lote propio.\n   No encontré comida de camiones confirmada. Escribe al organizador o al lugar antes de llegar.\n   events@fairmarketaustin.com\n   https://www.marketsformakers.com/austin-fair-market\n   https://www.fairmarketaustin.com/info\n\n3. Armadillo Christmas Bazaar (Sáb 11 AM-9:30 PM; Dom horario varía) [Pregunta primero]\n   Palmer Events Center, 900 Barton Springs Rd, Austin, TX 78704\n   Mucha gente toda la noche del sábado, con música en vivo y 10 días de evento.\n   Ya tiene comida propia (Shawarma Point, café); no hay prueba de camiones afuera.\n   El evento tiene comida adentro. Pregunta si permiten camiones afuera.\n   info@armadillobazaar.com\n   https://armadillobazaar.com/info/faqs\n   https://www.heywoodhotel.com/austin-holiday-markets\n\n! Sábado cálido (75-80°F), sin problema de calor. Frente fuerte el domingo por la tarde trae frío. https://www.instagram.com/p/Dg2t45Jjtq5\n! Pleasant Valley Rd cerrada en Longhorn Dam, 12-13 dic. Planea otra ruta en el Este. https://www.austintexas.gov/water/news/austin-water-announces-planned-maintenance-and-road-closure-longhorn-dam\n\nCon clima cálido, prepara como 20% más horchata; el al pastor alcanza para la noche si llevas un poco más.",
+    "cards": {
+      "language": "es",
+      "headline": "Village of Lights esta noche: camiones confirmados, pero ya hay otro de tacos.",
+      "spots": [
+        {
+          "name": "Village of Lights (Community First! Village)",
+          "address": "9301 Hog Eye Rd, Austin, TX",
+          "when": "Sáb 12 dic, 5:30-9 PM (última noche)",
+          "why": "Evento gratis familiar con luces y mercado; hay camiones de comida y la gente cena ahí.",
+          "risk": "Jag's Grill and Chill ya vende tacos; estacionamiento de público es fuera con shuttle.",
+          "access": "confirmed",
+          "access_note": "La página lista camiones este año. Llama hoy mismo para ver si aceptan uno más.",
+          "access_source": "https://mlf.org/village-of-lights",
+          "contact": "512-328-7299",
+          "sources": [
+            "https://mlf.org/village-of-lights",
+            "https://www.exploreatx.us/p/village-of-lights-community-first-2026"
+          ]
+        },
+        {
+          "name": "Markets for Makers – Austin Holiday Market",
+          "address": "1100 E 5th St, Austin, TX 78702",
+          "when": "Sáb hasta 5 PM y Dom 11 AM-5 PM",
+          "why": "Cerca de tu base en el Este, 100+ vendedores y compradores con boleto; encaja con elote y horchata.",
+          "risk": "No vi camiones en la lista; el lugar no tiene lote propio.",
+          "access": "ask_first",
+          "access_note": "No encontré comida de camiones confirmada. Escribe al organizador o al lugar antes de llegar.",
+          "access_source": "",
+          "contact": "events@fairmarketaustin.com",
+          "sources": [
+            "https://www.marketsformakers.com/austin-fair-market",
+            "https://www.fairmarketaustin.com/info"
+          ]
+        },
+        {
+          "name": "Armadillo Christmas Bazaar",
+          "address": "Palmer Events Center, 900 Barton Springs Rd, Austin, TX 78704",
+          "when": "Sáb 11 AM-9:30 PM; Dom horario varía",
+          "why": "Mucha gente toda la noche del sábado, con música en vivo y 10 días de evento.",
+          "risk": "Ya tiene comida propia (Shawarma Point, café); no hay prueba de camiones afuera.",
+          "access": "ask_first",
+          "access_note": "El evento tiene comida adentro. Pregunta si permiten camiones afuera.",
+          "access_access": "",
+          "access_source": "",
+          "contact": "info@armadillobazaar.com",
+          "sources": [
+            "https://armadillobazaar.com/info/faqs",
+            "https://www.heywoodhotel.com/austin-holiday-markets"
+          ]
+        }
+      ],
+      "alerts": [
+        {
+          "kind": "weather",
+          "text": "Sábado cálido (75-80°F), sin problema de calor. Frente fuerte el domingo por la tarde trae frío.",
+          "source": "https://www.instagram.com/p/Dg2t45Jjtq5"
+        },
+        {
+          "kind": "closure",
+          "text": "Pleasant Valley Rd cerrada en Longhorn Dam, 12-13 dic. Planea otra ruta en el Este.",
+          "source": "https://www.austintexas.gov/water/news/austin-water-announces-planned-maintenance-and-road-closure-longhorn-dam"
+        }
+      ],
+      "prep_tip": "Con clima cálido, prepara como 20% más horchata; el al pastor alcanza para la noche si llevas un poco más.",
+      "followups": [
+        "¿Y para el domingo con frío?",
+        "Llamar a Village of Lights",
+        "¿Qué pasa en Rainey St?"
+      ]
+    },
+    "tools": [
+      "scout_parking_spots",
+      "check_vendor_access",
+      "show_spot_cards"
+    ],
+    "stats": {
+      "seconds": 16.4,
+      "tavily_credits": 2,
+      "claude_input_tokens": 29633,
+      "claude_cached_tokens": 12247,
+      "claude_output_tokens": 1846
+    }
+  }
+}

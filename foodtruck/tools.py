@@ -11,9 +11,11 @@ from __future__ import annotations
 import json
 import threading
 import time
+from contextlib import contextmanager
 
 from tavily import TavilyClient
 
+from foodtruck import cards
 from foodtruck.features import FEATURES
 
 BASE_TOOLS = [
@@ -80,20 +82,38 @@ STATS = {"searches": 0, "cache_hits": 0, "credits": 0}
 CREDITS = {"advanced": 2, "basic": 1, "fast": 1, "ultra-fast": 1}
 
 
-def search(tavily: TavilyClient, query: str, ttl_seconds: int = 3 * 3600, **kwargs) -> list[dict]:
+@contextmanager
+def step(ctx: dict, step_id: str, label: str, detail: str = ""):
+    """Show one lookup as a line of live progress in the app. Call the yielded function with the results."""
+    emit = ctx.get("emit") or (lambda event: None)
+    event = {"type": "step", "id": step_id, "label": label, "detail": detail}
+    outcome = {"count": 0, "failed": True}
+
+    def found(results: list[dict]) -> None:
+        outcome["count"] = sum("error" not in r for r in results)
+        outcome["failed"] = any("error" in r for r in results)
+
+    emit({**event, "status": "running"})
+    try:
+        yield found
+    finally:
+        emit({**event, "status": "failed" if outcome["failed"] else "done", "count": outcome["count"]})
+
+
+def search(tavily: TavilyClient, query: str, ttl_seconds: int = 3 * 3600, max_chars: int = 700, **kwargs) -> list[dict]:
     kwargs.setdefault("search_depth", "advanced")
     kwargs.setdefault("max_results", 5)
     kwargs.setdefault("country", "united states")
     if kwargs["search_depth"] in ("advanced", "fast"):
         kwargs.setdefault("chunks_per_source", 2)  # fewer, more relevant snippets = fewer Claude tokens
-    key = json.dumps({"q": query, **kwargs}, sort_keys=True)
+    key = json.dumps({"q": query, "chars": max_chars, **kwargs}, sort_keys=True)
     now = time.time()
     with _LOCK:
         hit = _CACHE.get(key)
         if hit and now - hit[0] < ttl_seconds:
             STATS["cache_hits"] += 1
             return hit[1]
-    results = compact(tavily.search(query=query, **kwargs))
+    results = compact(tavily.search(query=query, **kwargs), max_chars)
     with _LOCK:
         _CACHE[key] = (now, results)
         STATS["searches"] += 1
@@ -102,18 +122,23 @@ def search(tavily: TavilyClient, query: str, ttl_seconds: int = 3 * 3600, **kwar
 
 
 def all_tools() -> list[dict]:
-    return BASE_TOOLS + [f.TOOL for f in FEATURES]
+    return BASE_TOOLS + [f.TOOL for f in FEATURES] + [cards.TOOL]
 
 
 def run_tool(name: str, args: dict, ctx: dict) -> dict | list:
     tavily: TavilyClient = ctx["tavily"]
     if name == "tavily_search":
         kwargs = {k: args[k] for k in ("time_range", "include_domains") if args.get(k)}
-        return search(tavily, args["query"], **kwargs)
+        with step(ctx, f"search:{args['query']}", "search", detail=args["query"]) as found:
+            results = search(tavily, args["query"], **kwargs)
+            found(results)
+        return results
     if name == "tavily_extract":
         urls = args["urls"][:5]
         # query + chunks_per_source returns only the relevant passages, not whole pages
-        out = tavily.extract(urls=urls, query=args.get("query") or "food truck event details", chunks_per_source=3)
+        with step(ctx, f"read:{urls}", "read") as found:
+            out = tavily.extract(urls=urls, query=args.get("query") or "food truck event details", chunks_per_source=3)
+            found(out.get("results", []))
         with _LOCK:
             STATS["credits"] += max(1, (len(urls) + 4) // 5)
         return [
