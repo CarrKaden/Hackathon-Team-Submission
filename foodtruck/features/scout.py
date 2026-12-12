@@ -4,6 +4,7 @@ food truck events in parallel so Claude can rank spots with sources."""
 from __future__ import annotations
 
 from concurrent.futures import ThreadPoolExecutor
+from datetime import date, timedelta
 
 TOOL = {
     "name": "scout_parking_spots",
@@ -18,11 +19,8 @@ TOOL = {
         "properties": {
             "when": {
                 "type": "string",
-                "description": "Time window in plain words, e.g. 'this weekend', 'tomorrow', 'Saturday Dec 12'.",
-            },
-            "area": {
-                "type": "string",
-                "description": "Optional part of town to focus on, e.g. 'East Austin', 'downtown'.",
+                "enum": ["today", "tomorrow", "this weekend", "next week"],
+                "description": "Time window. Pick the closest one.",
             },
         },
         "required": ["when"],
@@ -30,28 +28,47 @@ TOOL = {
 }
 
 
+def _window(when: str) -> str:
+    """Turn the fixed choice into exact dates, so identical questions share one cached search."""
+    today = date.today()
+    if when == "today":
+        return today.strftime("%B %d %Y")
+    if when == "tomorrow":
+        return (today + timedelta(days=1)).strftime("%B %d %Y")
+    if when == "next week":
+        start = today + timedelta(days=7 - today.weekday())
+        return f"week of {start.strftime('%B %d %Y')}"
+    sat = today + timedelta(days=(5 - today.weekday()) % 7)
+    if today.weekday() == 6:  # it's Sunday: "this weekend" means today
+        sat = today - timedelta(days=1)
+    return f"weekend {sat.strftime('%B %d')}-{(sat + timedelta(days=1)).strftime('%d %Y')}"
+
+
 def run(args: dict, ctx: dict) -> dict:
     from foodtruck.tools import search  # local import avoids a circular import
 
     tavily = ctx["tavily"]
-    when = args.get("when", "this weekend")
-    area = args.get("area") or "Austin"
+    choice = args.get("when", "this weekend")
+    when = _window(choice)
+    area = "Austin"  # fixed so every owner shares the cache; Claude tailors by the truck profile
 
+    # (query, time_range, depth, cache TTL). Events need precision (advanced, 2 credits);
+    # weather and closures are simple lookups (basic, 1 credit). Weather goes stale fastest.
     queries = {
-        "events": (f"{area} Austin TX events festivals concerts markets {when}", "week"),
-        "road_closures": (f"Austin TX road closures street closures {when}", "week"),
-        "weather": (f"Austin TX weather forecast heat {when}", "day"),
-        "food_truck_events": (f"Austin food truck events pop-ups vendors wanted {when}", "month"),
+        "events": (f"{area} TX events festivals concerts markets {when}", "week", "advanced", 6 * 3600),
+        "road_closures": (f"Austin TX road closures street closures {when}", "week", "basic", 6 * 3600),
+        "weather": (f"Austin TX weather forecast heat {when}", "day", "basic", 3600),
+        "food_truck_events": (f"Austin food truck events pop-ups vendors wanted {when}", "month", "advanced", 6 * 3600),
     }
 
     def go(item):
-        key, (query, time_range) = item
+        key, (query, time_range, depth, ttl) = item
         try:
-            return key, search(tavily, query, time_range=time_range)
+            return key, search(tavily, query, ttl_seconds=ttl, time_range=time_range, search_depth=depth)
         except Exception as exc:  # one failed search should not sink the rest
             return key, [{"error": str(exc)}]
 
     with ThreadPoolExecutor(max_workers=len(queries)) as pool:
         results = dict(pool.map(go, queries.items()))
 
-    return {"when": when, "area": area, **results}
+    return {"when": f"{choice} ({when})", **results}

@@ -8,6 +8,10 @@ Add it to FEATURES in foodtruck/features/__init__.py and the agent picks it up.
 
 from __future__ import annotations
 
+import json
+import threading
+import time
+
 from tavily import TavilyClient
 
 from foodtruck.features import FEATURES
@@ -39,11 +43,17 @@ BASE_TOOLS = [
     },
     {
         "name": "tavily_extract",
-        "description": "Read the full content of specific URLs (max 5).",
+        "description": (
+            "Read specific URLs (max 5) and return only the passages relevant to `query`. "
+            "Use only when a search snippet is missing a key detail (address, date, vendor signup)."
+        ),
         "input_schema": {
             "type": "object",
-            "properties": {"urls": {"type": "array", "items": {"type": "string"}}},
-            "required": ["urls"],
+            "properties": {
+                "urls": {"type": "array", "items": {"type": "string"}},
+                "query": {"type": "string", "description": "What you need from the page."},
+            },
+            "required": ["urls", "query"],
         },
     },
 ]
@@ -61,10 +71,34 @@ def compact(results: dict, max_chars: int = 700) -> list[dict]:
     ]
 
 
-def search(tavily: TavilyClient, query: str, **kwargs) -> list[dict]:
+# In-memory cache: the same search within its TTL costs 0 credits and ~0 seconds.
+# Events and closures don't change minute to minute, so many owners asking about
+# "this weekend" share one set of searches.
+_CACHE: dict[str, tuple[float, list[dict]]] = {}
+_LOCK = threading.Lock()
+STATS = {"searches": 0, "cache_hits": 0, "credits": 0}
+CREDITS = {"advanced": 2, "basic": 1, "fast": 1, "ultra-fast": 1}
+
+
+def search(tavily: TavilyClient, query: str, ttl_seconds: int = 3 * 3600, **kwargs) -> list[dict]:
     kwargs.setdefault("search_depth", "advanced")
     kwargs.setdefault("max_results", 5)
-    return compact(tavily.search(query=query, **kwargs))
+    kwargs.setdefault("country", "united states")
+    if kwargs["search_depth"] in ("advanced", "fast"):
+        kwargs.setdefault("chunks_per_source", 2)  # fewer, more relevant snippets = fewer Claude tokens
+    key = json.dumps({"q": query, **kwargs}, sort_keys=True)
+    now = time.time()
+    with _LOCK:
+        hit = _CACHE.get(key)
+        if hit and now - hit[0] < ttl_seconds:
+            STATS["cache_hits"] += 1
+            return hit[1]
+    results = compact(tavily.search(query=query, **kwargs))
+    with _LOCK:
+        _CACHE[key] = (now, results)
+        STATS["searches"] += 1
+        STATS["credits"] += CREDITS.get(kwargs["search_depth"], 1)
+    return results
 
 
 def all_tools() -> list[dict]:
@@ -78,9 +112,12 @@ def run_tool(name: str, args: dict, ctx: dict) -> dict | list:
         return search(tavily, args["query"], **kwargs)
     if name == "tavily_extract":
         urls = args["urls"][:5]
-        out = tavily.extract(urls=urls)
+        # query + chunks_per_source returns only the relevant passages, not whole pages
+        out = tavily.extract(urls=urls, query=args.get("query") or "food truck event details", chunks_per_source=3)
+        with _LOCK:
+            STATS["credits"] += max(1, (len(urls) + 4) // 5)
         return [
-            {"url": r.get("url"), "content": (r.get("raw_content") or "")[:4000]}
+            {"url": r.get("url"), "content": (r.get("raw_content") or "")[:2000]}
             for r in out.get("results", [])
         ]
     for feature in FEATURES:

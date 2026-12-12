@@ -102,7 +102,10 @@ async function ask(text) {
     typing.remove();
     if (data.error) { add('msg bot', 'Error: ' + data.error); history.pop(); return; }
     add('msg bot', render(data.reply), true);
-    if (data.tools && data.tools.length) add('meta', 'Used: ' + [...new Set(data.tools)].join(', '));
+    const bits = [];
+    if (data.tools && data.tools.length) bits.push('Used: ' + [...new Set(data.tools)].join(', '));
+    if (data.stats) bits.push(data.stats.seconds + 's · ' + data.stats.tavily_credits + ' Tavily credits');
+    if (bits.length) add('meta', bits.join(' · '));
     history.push({ role: 'assistant', content: data.reply });
   } catch (e) {
     typing.remove(); add('msg bot', 'Could not reach the server.'); history.pop();

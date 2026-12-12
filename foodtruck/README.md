@@ -26,6 +26,25 @@ CLI: `uv run python -m foodtruck.agent "Where should I park this weekend?"`
 | `profile.json` | The sample truck (menu, usual spots, notes). Edit it for the demo |
 | `app.py` + `static/index.html` | Phone-style chat demo, standard library only (no new dependencies) |
 
+## Speed and cost
+
+Measured live on "Where should I park this weekend?":
+
+| | Before | After (first ask) | After (repeat ask) |
+|---|---|---|---|
+| Time | 27.7 s | 12–17 s | 9.7 s |
+| Tavily credits | ~9 | 6 | **0** |
+
+What changed:
+- **Search cache with a TTL per data type:** weather 1 h, events and closures 6 h. Every owner asking about "this weekend" shares one set of searches. The `when` choice is a fixed list (today / tomorrow / this weekend / next week), so cache keys match.
+- **Right depth per search:** `advanced` (2 credits) for events, where precision matters. `basic` (1 credit) for weather and closures. `chunks_per_source=2` keeps snippets short.
+- **Targeted extract:** `query` + `chunks_per_source` returns only the relevant passages, not whole pages.
+- **Claude prompt caching:** top-level `cache_control` re-reads the tools, system prompt and earlier turns at about 10% of the price.
+- **`effort: low`** (override with `FOODTRUCK_EFFORT`): short chat answers don't need deep thinking.
+- **Fewer steps:** the prompt says scout results are usually enough. Parallel tool calls run at the same time. Clients are reused across requests.
+
+Every reply logs `[stats]` (seconds, Tavily credits, Claude tokens), and the chat shows time and credits under each answer.
+
 ## Adding your feature (for merging)
 
 1. Create `foodtruck/features/<your_feature>.py` with two things:
