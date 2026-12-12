@@ -1,105 +1,82 @@
-# Hackathon Team Submission: PoliticianTrackerATX
+# PoliticianTrackerATX
 
 **Austin | Claude × Tavily Build Day, Dec 12, 2026 · Track: City Hall Decoded**
 
-Click your Austin zip code on a map to see upcoming elections, open an election to see the candidates in each race, and open a candidate to see a sourced track record: offices held, votes and actions, stated positions. Claude plans the searches and structures the answer, Tavily search and extract fetch live pages, and SQLite saves every answer so the same question never costs twice.
+Click your Austin zip code to see upcoming elections. Open an election to see the candidates in each race. Open a candidate to see a sourced track record: offices held, votes and actions, and stated positions.
 
-- **App, setup and API:** [`politiciantracker/`](politiciantracker/)
-- **Slides and demo video:** [`politiciantracker/slides/`](politiciantracker/slides/)
+**Live demo:** https://association-boc-immediately-sold.trycloudflare.com
+(This is a temporary tunnel to a team laptop. It only works while that laptop is awake and running the server.)
+
+## How it works
+
+- **Claude** (`claude-sonnet-5-5`) plans the searches and returns JSON that matches a strict schema for each lookup.
+- **Tavily** provides two tools that Claude calls in one tool loop:
+  - `search`: advanced search, limited to official and news sites
+  - `extract`: full page text
+- **Source filter:** any link that Tavily didn't return during that run is dropped, so every source shown is a real page.
+- **SQLite cache** (`politiciantracker/backend/data/politiciantracker.db`, created automatically, not committed):
+  - Finished answers are saved: elections per zip (6 h), candidates per election (6 h), track records (7 days).
+  - Every raw Tavily call is saved by its exact arguments (24 h).
+  - A per-question lock means ten people clicking the same zip trigger one Claude run.
+  - The app shows whether each page came from the cache or a live lookup. The **Database** page (`/database`) lists everything stored.
+- **Client:** React (Vite) + React Router + a Leaflet map of 50 Austin-area zip codes. Works on phones.
+
+## Run it
+
+Needs [uv](https://docs.astral.sh/uv/), Node 18+, and two API keys.
 
 ```bash
-uv sync && cp .env.example .env   # add ANTHROPIC_API_KEY and TAVILY_API_KEY
+uv sync
+cp .env.example .env          # add ANTHROPIC_API_KEY and TAVILY_API_KEY
 cd politiciantracker/client && npm install && npm run build && cd ../..
 uv run uvicorn main:app --port 8000 --app-dir politiciantracker/backend
-# open http://localhost:8000
 ```
 
-The rest of this README is the original Tavily starter this project was built on.
+Open http://localhost:8000, or link straight to a zip: http://localhost:8000/?zip=78704
 
----
+**Developing the client:** run `npm run dev` in `politiciantracker/client` and open http://localhost:5173. It forwards `/api` to the server on :8000.
 
-# Tavily Agent Starter
+**Sharing it publicly:** `brew install cloudflared`, then `cloudflared tunnel --url http://localhost:8000`. New lookups from visitors use your API credits.
 
-A minimal starter repo for building AI agents with live web access via [Tavily](https://tavily.com).
+## API
 
-Every example runs the same agent two ways: without web access, then with Tavily search and extract tools wired in. The whole point is to give you a clean base you can clone, run in two minutes, and fork into whatever you're building.
+Add `?refresh=true` to any lookup to skip the cache.
 
-## Setup (10 minutes)
+| Route | Returns |
+|---|---|
+| `GET /api/health` | Whether both keys are set, plus database counts |
+| `GET /api/database` | Database in use, table counts, cache hits, saved answers, recent Tavily calls |
+| `GET /api/zips` | Austin-area zip boundaries (GeoJSON) |
+| `GET /api/elections?zip=78704` | Upcoming elections for that zip |
+| `GET /api/elections/{id}/candidates` | Races in that election, with candidates |
+| `GET /api/politicians/{id}/track-record` | Offices, votes and actions, positions, all sourced |
 
-You need two keys and [uv](https://docs.astral.sh/uv/).
+## Repo layout
 
-1. **Claude API key:** create one in the [Anthropic Console](https://console.anthropic.com/) → `ANTHROPIC_API_KEY`. At a Build Day, claim your event credits first with the link your host shares, then create the key in that same Console organization.
-2. **Tavily API key:** sign up free at [app.tavily.com](https://app.tavily.com/) → `TAVILY_API_KEY`. At a Build Day, redeem the event code your host gives you for extra credits.
-3. **Claude Code + the Tavily plugin** (optional, recommended): inside a Claude Code session run `/plugin install tavily --marketplace tavily-ai/skills`.
-4. **Clone and install:**
-
-   ```bash
-   git clone https://github.com/lakshyaag-tavily/tavily-hackathon-starter
-   cd tavily-hackathon-starter
-   uv sync
-   cp .env.example .env    # paste both keys
-   ```
-
-5. **Smoke test:** you should see a cited answer.
-
-   ```bash
-   uv run quickstart/claude.py "What shipped in AI this week?"
-   ```
-
-No Claude credits yet? One working key per team is enough: pair with a teammate and tell your host.
-
-`quickstart/claude.py`, the Deep Agents script and the notebook all run on Claude with just those two keys. Prefer [Nebius Token Factory](https://tokenfactory.nebius.com/)? Add `NEBIUS_API_KEY` and use `quickstart/agent.py` (Nebius only) or `--provider nebius`.
-
-## Where to start
-
-| Folder / File | What's inside | Best for |
-|---|---|---|
-| [`quickstart/`](quickstart/) | Plain Python tool-calling loops using `anthropic` (`claude.py`) or `openai` on Nebius (`agent.py`) + `tavily-python` | Dropping into FastAPI, Slack/Discord bots, or custom scripts without an agent framework |
-| [`langchain-deepagents/`](langchain-deepagents/) | Interactive Jupyter notebook (`tavily_agent.ipynb`) and CLI script (`agent.py`) built on [LangChain Deep Agents](https://docs.langchain.com/oss/python/deepagents/overview) | Multi-step planning, sub-agents, and live walkthroughs |
-| [`IDEAS.md`](IDEAS.md) | The Build Day challenge, three tracks with problem areas, and 6 API examples | Picking a track and scaffolding fast with your coding agent |
-
-More to try once `.env` is ready:
-
-```bash
-# Claude + Tavily: the same question without web, then with Tavily
-uv run quickstart/claude.py --compare
-
-# LangChain Deep Agents on Claude (multi-step planning)
-uv run langchain-deepagents/agent.py
-uv run jupyter lab langchain-deepagents/tavily_agent.ipynb
-
-# Nebius Token Factory + Tavily (needs NEBIUS_API_KEY)
-uv run quickstart/agent.py --compare
+```
+politiciantracker/
+  backend/
+    main.py        FastAPI routes; also serves the built client
+    lookups.py     The three lookups: prompts, schemas, cache lifetimes
+    agent.py       Shared Claude + Tavily tool loop and source filter
+    db.py          SQLite cache, Tavily call cache, per-question locks
+    fetch_zips.py  Rebuilds data/austin_zips.geojson from City of Austin open data
+  client/src/
+    App.jsx        Top bar, zip search, routes
+    pages/         Home (map), Election, Politician, Database
+    components/    Zip map, sources, loading and error states, back link
+  slides/          Keynote deck (+ .pptx, .pdf), demo video, presenter guide
 ```
 
-## Using Tavily in your coding agent
+## Slides
 
-This repo ships with [`.agents/skills/`](.agents/skills/), [`.mcp.json`](.mcp.json), [`AGENTS.md`](AGENTS.md), and [`CLAUDE.md`](CLAUDE.md), so coding agents already have Tavily SDK docs and MCP config when you open the project.
+[`politiciantracker/slides/`](politiciantracker/slides/) has the Build Day deck (`.key`, with `.pptx` and `.pdf` exports), the 76-second demo video, and `PRESENTER-GUIDE.md`.
 
-If you want Tavily set up globally across your coding agents (Claude Code, Cursor, Codex):
+## Next steps
 
-```bash
-npx @tavily/cli init
+1. Exact districts from your address instead of the zip (Open States plus council district boundaries).
+2. Side-by-side candidate comparison.
+3. Spanish, and alerts when your ballot changes (Tavily Monitor).
+4. Permanent hosting (Render or Railway) instead of a temporary tunnel.
 
-# On a remote/SSH VM without a local browser (use SSH port forwarding or set TAVILY_API_KEY):
-npx @tavily/cli init --no-browser
-```
-
-**Using Claude Code?** You can also install the official plugin directly inside a session to get the skills, hosted MCP server, and session hook together:
-
-```text
-/plugin install tavily --marketplace tavily-ai/skills
-```
-
-Or from the Anthropic marketplace: `claude plugin install tavily@claude-plugins-official`.
-
-**Want just the skills (or ready-made workflows)?** Browse [skills.tavily.com](https://skills.tavily.com) or install from the CLI:
-
-```bash
-npx skills add tavily-ai/skills -y
-npx skills add tavily-ai/official-workflows --skill tavily-competitor-analysis -y
-```
-
-## License
-
-[MIT](LICENSE)
+Started from the [Tavily hackathon starter](https://github.com/lakshyaag-tavily/tavily-hackathon-starter) (MIT, see `LICENSE`).
