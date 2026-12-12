@@ -13,6 +13,8 @@ uv run python -m foodtruck.app
 # open http://localhost:8000
 ```
 
+On your phone (same Wi-Fi): start it with `HOST=0.0.0.0` (PowerShell: `$env:HOST="0.0.0.0"; uv run python -m foodtruck.app`). It prints the phone URL. Allow Python through Windows Firewall if asked, then use Share → Add to Home Screen to open it like an app.
+
 CLI: `uv run python -m foodtruck.agent "Where should I park this weekend?"`
 
 ## Layout

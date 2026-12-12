@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -15,6 +16,9 @@ from foodtruck.agent import chat, load_profile
 
 STATIC = Path(__file__).with_name("static")
 PORT = int(os.getenv("PORT", "8000"))
+# HOST=0.0.0.0 lets phones on the same Wi-Fi open it. Anyone on that network can then
+# use it (and your API credits), so only turn it on for the demo.
+HOST = os.getenv("HOST", "127.0.0.1")
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -53,9 +57,23 @@ class Handler(BaseHTTPRequestHandler):
             self._json(500, {"error": f"{type(exc).__name__}: {exc}"})
 
 
+def lan_ip() -> str:
+    """This laptop's address on the local Wi-Fi (no traffic is sent)."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("10.255.255.255", 1))
+        return s.getsockname()[0]
+    except OSError:
+        return "127.0.0.1"
+    finally:
+        s.close()
+
+
 if __name__ == "__main__":
     missing = [k for k in ("ANTHROPIC_API_KEY", "TAVILY_API_KEY") if not os.getenv(k)]
     if missing:
         print(f"Warning: missing {', '.join(missing)} in .env; chat requests will fail.")
     print(f"Food truck assistant running at http://localhost:{PORT}")
-    ThreadingHTTPServer(("127.0.0.1", PORT), Handler).serve_forever()
+    if HOST == "0.0.0.0":
+        print(f"On your phone (same Wi-Fi): http://{lan_ip()}:{PORT}")
+    ThreadingHTTPServer((HOST, PORT), Handler).serve_forever()

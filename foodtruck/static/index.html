@@ -2,7 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#e8572a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Truck Scout">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Truck Scout</title>
 <style>
   :root {
@@ -39,6 +44,14 @@
   form button { border: 0; border-radius: 999px; background: var(--me); color: #fff;
                 padding: 0 16px; font-weight: 600; cursor: pointer; }
   button:disabled { opacity: .5; cursor: default; }
+  /* On a real phone: fill the screen like a native messaging app */
+  @media (max-width: 500px) {
+    body { padding: 0; align-items: stretch; }
+    .phone { max-width: none; height: 100dvh; border-radius: 0; border: 0; box-shadow: none; }
+    header { padding-top: calc(14px + env(safe-area-inset-top)); }
+    form { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+    input { font-size: 16px; } /* stops iOS from zooming in on focus */
+  }
 </style>
 </head>
 <body>
@@ -50,7 +63,7 @@
   <div id="log"></div>
   <div class="chips" id="chips">
     <button>Where should I park this weekend?</button>
-    <button>¿Dónde me estaciono el sábado?</button>
+    <button>oye where should I park mañana? va a hacer frío?</button>
     <button>Any road closures I should know about?</button>
   </div>
   <form id="form">
