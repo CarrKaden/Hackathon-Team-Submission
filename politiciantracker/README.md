@@ -1,8 +1,12 @@
 # PoliticianTrackerATX
 
+Built at the Austin Claude × Tavily Build Day (Dec 12, 2026), City Hall Decoded track.
+
 Click an Austin zip code → see upcoming elections → click an election to see the candidates in each race → click a candidate to see a sourced track record (offices held, votes and actions, stated positions).
 
-- **client/**: React (Vite) + React Router + Leaflet map
+- **client/**: React (Vite) + React Router + Leaflet map. Works on phones (the map and cards stack, the record table turns into cards).
+- **Claude** (`claude-sonnet-5-5`, change with `CLAUDE_MODEL`) plans the searches and returns JSON that matches a strict schema for each lookup.
+- **Tavily**: `search` (advanced, limited to official and news sites) and `extract` (full page text), called by Claude in one tool loop.
 - **backend/**: FastAPI. Claude decides what to search, Tavily fetches live pages, and Claude returns structured JSON. Any source link Tavily didn't return is dropped.
 - **Database**: SQLite (`backend/data/politiciantracker.db`, created automatically and not committed). The same question is never answered twice:
   - **Finished lookups** are saved: elections per zip (6 h), candidates per election (6 h), track records per politician (7 days). Repeat requests return in milliseconds.
@@ -27,6 +31,29 @@ npm run dev
 ```
 
 Open http://localhost:5173, or link straight to a zip: http://localhost:5173/?zip=78704
+
+### One port (for demos or sharing)
+
+Build the client once, and FastAPI serves the whole site on :8000:
+
+```bash
+cd politiciantracker/client && npm run build && cd ../..
+uv run uvicorn main:app --port 8000 --app-dir politiciantracker/backend
+```
+
+To share it publicly for a demo, run `cloudflared tunnel --url http://localhost:8000` (install it with `brew install cloudflared`). The link only works while that machine is awake and both commands are running. New lookups from visitors use your API credits.
+
+## Slides
+
+`slides/` has the Build Day deck:
+
+| File | What it is |
+|---|---|
+| `PoliticianTrackerATX.key` | Keynote deck with the demo video on slide 4 and speaker notes |
+| `PoliticianTrackerATX.pptx` | PowerPoint export (also opens in Google Slides) |
+| `PoliticianTrackerATX.pdf` | PDF backup without the video |
+| `demo.mp4` | 76-second walkthrough of the site |
+| `PRESENTER-GUIDE.md` | What to say on each slide, plus likely questions |
 
 ## API
 
@@ -56,8 +83,11 @@ Add `?refresh=true` to any lookup to skip the database and look it up again.
 | `client/src/pages/PoliticianPage.jsx` | Track record for one candidate |
 | `client/src/pages/DatabasePage.jsx` | Shows the current database and what it has cached |
 | `client/src/api.js` | `useLookup` hook and API URLs |
+| `client/src/components/common.jsx` | Sources list, loading and error states, cache badge, history-aware back link |
 
 ## Next steps
 
-1. Look up districts from the clicked point instead of the zip (Open States `/people.geo` plus council district polygons), because one zip can span several districts.
-2. Warm the database before a demo by opening the demo zips, elections and candidates once.
+1. Look up districts from your address instead of the zip (Open States `/people.geo` plus council district polygons), because one zip can span several districts.
+2. Side-by-side candidate comparison.
+3. Spanish, and alerts when your ballot changes (Tavily Monitor).
+4. Permanent hosting (Render or Railway) instead of a temporary tunnel.

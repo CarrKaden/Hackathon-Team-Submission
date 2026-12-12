@@ -1,3 +1,23 @@
+# Hackathon Team Submission: PoliticianTrackerATX
+
+**Austin | Claude × Tavily Build Day, Dec 12, 2026 · Track: City Hall Decoded**
+
+Click your Austin zip code on a map to see upcoming elections, open an election to see the candidates in each race, and open a candidate to see a sourced track record: offices held, votes and actions, stated positions. Claude plans the searches and structures the answer, Tavily search and extract fetch live pages, and SQLite saves every answer so the same question never costs twice.
+
+- **App, setup and API:** [`politiciantracker/`](politiciantracker/)
+- **Slides and demo video:** [`politiciantracker/slides/`](politiciantracker/slides/)
+
+```bash
+uv sync && cp .env.example .env   # add ANTHROPIC_API_KEY and TAVILY_API_KEY
+cd politiciantracker/client && npm install && npm run build && cd ../..
+uv run uvicorn main:app --port 8000 --app-dir politiciantracker/backend
+# open http://localhost:8000
+```
+
+The rest of this README is the original Tavily starter this project was built on.
+
+---
+
 # Tavily Agent Starter
 
 A minimal starter repo for building AI agents with live web access via [Tavily](https://tavily.com).
